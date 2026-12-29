@@ -8,9 +8,39 @@ namespace Osotati.EditorTools
 {
     public static class BuildOsotati
     {
+        private static void EnsureBaseMaterials()
+        {
+            string matDir = "Assets/Resources/BaseMaterials";
+            if (!Directory.Exists(matDir)) Directory.CreateDirectory(matDir);
+
+            SaveMatIfMissing(Path.Combine(matDir, "BaseLit.mat"),
+                Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Diffuse"));
+            SaveMatIfMissing(Path.Combine(matDir, "BaseSprite.mat"),
+                Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Transparent"));
+            SaveMatIfMissing(Path.Combine(matDir, "BaseParticle.mat"),
+                Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Sprites/Default"));
+
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void SaveMatIfMissing(string assetPath, Shader shader)
+        {
+            if (shader == null) return;
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (existing != null)
+            {
+                existing.shader = shader;
+                EditorUtility.SetDirty(existing);
+                return;
+            }
+            Material mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, assetPath);
+        }
+
         public static void BuildWindows64()
         {
-            // メインシーンを生成して保存
+            EnsureBaseMaterials();
+
             string scenesDir = "Assets/Scenes";
             if (!Directory.Exists(scenesDir)) Directory.CreateDirectory(scenesDir);
             string scenePath = Path.Combine(scenesDir, "MainClassroom.unity");
@@ -27,7 +57,7 @@ namespace Osotati.EditorTools
 
             PlayerSettings.companyName = "OsotatiGakuen";
             PlayerSettings.productName = "OsotatiMathQuiz";
-            PlayerSettings.bundleVersion = "1.0.3";
+            PlayerSettings.bundleVersion = "1.0.4";
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

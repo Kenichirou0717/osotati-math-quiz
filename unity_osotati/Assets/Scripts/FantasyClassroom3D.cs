@@ -23,17 +23,31 @@ namespace Osotati
         private ParticleSystem _ambientMagic;
         private ParticleSystem _sakuraParticles;
 
-        private Shader _litShader;
-        private Shader _unlitShader;
-        private Shader _particleShader;
+        private Material _baseLitMat;
+        private Material _baseSpriteMat;
+        private Material _baseParticleMat;
 
         private void Awake()
         {
-            _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            _unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            _particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
-                              ?? Shader.Find("Particles/Standard Unlit")
-                              ?? Shader.Find("Sprites/Default");
+            _baseLitMat = Resources.Load<Material>("BaseMaterials/BaseLit");
+            _baseSpriteMat = Resources.Load<Material>("BaseMaterials/BaseSprite");
+            _baseParticleMat = Resources.Load<Material>("BaseMaterials/BaseParticle");
+
+            if (_baseLitMat == null)
+            {
+                GameObject tmp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                _baseLitMat = new Material(tmp.GetComponent<Renderer>().sharedMaterial);
+                Destroy(tmp);
+            }
+            if (_baseSpriteMat == null)
+            {
+                Shader s = Shader.Find("Sprites/Default");
+                _baseSpriteMat = s != null ? new Material(s) : new Material(_baseLitMat);
+            }
+            if (_baseParticleMat == null)
+            {
+                _baseParticleMat = new Material(_baseSpriteMat);
+            }
 
             SetupCameraAndLighting();
             BuildClassroom();
@@ -95,7 +109,7 @@ namespace Osotati
 
         private Material MakeLitMat(Color color, float smoothness = 0.25f, Color? emission = null)
         {
-            Material m = new Material(_litShader);
+            Material m = new Material(_baseLitMat);
             m.color = color;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
@@ -110,9 +124,15 @@ namespace Osotati
 
         private Material MakeTransparentMat(Texture2D tex, Color tint)
         {
-            Shader s = Shader.Find("Sprites/Default") ?? _unlitShader;
-            Material m = new Material(s);
+            Material m = new Material(_baseSpriteMat);
             m.mainTexture = tex;
+            m.color = tint;
+            return m;
+        }
+
+        private Material MakeParticleMat(Color tint)
+        {
+            Material m = new Material(_baseParticleMat);
             m.color = tint;
             return m;
         }
@@ -316,7 +336,7 @@ namespace Osotati
             shape.scale = new Vector3(11f, 0.5f, 9f);
 
             var psRenderer = _ambientMagic.GetComponent<ParticleSystemRenderer>();
-            psRenderer.sharedMaterial = new Material(_particleShader) { color = Color.white };
+            psRenderer.sharedMaterial = MakeParticleMat(Color.white);
 
             // 桜の花びらパーティクル
             GameObject sObj = new GameObject("SakuraParticles");
@@ -334,7 +354,7 @@ namespace Osotati
             sshape.shapeType = ParticleSystemShapeType.Box;
             sshape.scale = new Vector3(1f, 3f, 7f);
             sObj.transform.rotation = Quaternion.Euler(10f, 75f, 0f);
-            _sakuraParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial = new Material(_particleShader) { color = new Color(1f, 0.78f, 0.88f, 0.9f) };
+            _sakuraParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial = MakeParticleMat(new Color(1f, 0.78f, 0.88f, 0.9f));
         }
 
         private void BuildEnemyBillboard()
@@ -357,8 +377,9 @@ namespace Osotati
 
         public void ShowEnemy(string resourcePath)
         {
+            if (_enemyRoot == null) return;
             Texture2D tex = Resources.Load<Texture2D>(resourcePath);
-            if (tex != null)
+            if (tex != null && _enemyRenderer != null)
             {
                 _enemyRenderer.sharedMaterial = MakeTransparentMat(tex, Color.white);
             }
@@ -427,7 +448,7 @@ namespace Osotati
             var sh = ps.shape;
             sh.shapeType = ParticleSystemShapeType.Sphere;
             sh.radius = 0.35f;
-            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = new Material(_particleShader) { color = color };
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = MakeParticleMat(color);
             ps.Play();
             Destroy(expObj, 1.5f);
         }
