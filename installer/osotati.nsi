@@ -25,10 +25,13 @@ RequestExecutionLevel user
 !insertmacro MUI_LANGUAGE "Japanese"
 
 Section "最新版のダウンロードとインストール" SecMain
-  SetOutPath "$INSTDIR"
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File "download_latest.ps1"
 
-  DetailPrint "GitHub から最新バージョンを確認しています..."
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = '\''Stop'\''; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $headers = @{ '\''User-Agent'\'' = '\''OsotatiMathInstaller'\'' }; $releases = Invoke-RestMethod -Uri '\''https://api.github.com/repos/Kenichirou0717/osotati-math-quiz/releases?per_page=15'\'' -Headers $headers; $rel = $releases | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -ne '\''installer'\'' -and ($_.assets | Where-Object { $_.name -eq '\''OsotatiMathQuiz-win64.zip'\'' }) } | Select-Object -First 1; if (-not $rel) { $rel = $releases | Where-Object { -not $_.draft -and $_.tag_name -ne '\''installer'\'' -and ($_.assets | Where-Object { $_.name -eq '\''OsotatiMathQuiz-win64.zip'\'' }) } | Select-Object -First 1 }; if (-not $rel) { throw '\''公開中のバージョンが見つかりませんでした。'\'' }; $asset = $rel.assets | Where-Object { $_.name -eq '\''OsotatiMathQuiz-win64.zip'\'' } | Select-Object -First 1; Write-Host \"Downloading $($rel.tag_name)...\"; $zip = Join-Path $env:TEMP '\''OsotatiMathQuiz-win64.zip'\''; Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Headers $headers; Write-Host '\''Extracting files...'\''; Expand-Archive -Path $zip -DestinationPath '\''$INSTDIR'\'' -Force; Remove-Item -Force $zip -ErrorAction SilentlyContinue; Write-Host '\''Done!'\''"'
+  SetOutPath "$INSTDIR"
+  DetailPrint "GitHub から最新バージョンをダウンロードしています..."
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\download_latest.ps1" -InstallDir "$INSTDIR"'
   Pop $0
   IntCmp $0 0 install_ok
     MessageBox MB_ICONSTOP|MB_OK "GitHub からの最新版のダウンロードに失敗しました。インターネット接続をご確認のうえ、もう一度お試しください。"
