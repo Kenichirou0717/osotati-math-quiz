@@ -15,6 +15,7 @@ namespace Osotati
 
         private Transform _floorCircle;
         private Transform _boardCircle;
+        private Transform _enemyHalo;
         private readonly List<Transform> _crystals = new List<Transform>();
         private GameObject _enemyRoot;
         private Renderer _enemyRenderer;
@@ -362,10 +363,38 @@ namespace Osotati
             _enemyRoot = new GameObject("Enemy3D");
             _enemyRoot.transform.position = _enemyBasePos;
 
+            // 敵の背後に浮かぶ召喚魔法陣（3D空間になじませる光リング）
+            Texture2D haloTex = GenerateMagicCircleTexture(256, new Color(0.35f, 0.95f, 1f), new Color(1f, 0.72f, 0.35f));
+            GameObject halo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            halo.name = "EnemySummonHalo";
+            Destroy(halo.GetComponent<Collider>());
+            halo.transform.SetParent(_enemyRoot.transform, false);
+            halo.transform.localPosition = new Vector3(0f, 0f, 0.25f);
+            halo.transform.localScale = new Vector3(2.85f, 2.85f, 1f);
+            halo.GetComponent<Renderer>().sharedMaterial = MakeTransparentMat(haloTex, new Color(1f, 1f, 1f, 0.65f));
+            _enemyHalo = halo.transform;
+
+            // 敵を包む浮遊魔力オーラパーティクル
+            GameObject auraObj = new GameObject("EnemyAura");
+            auraObj.transform.SetParent(_enemyRoot.transform, false);
+            auraObj.transform.localPosition = new Vector3(0f, -0.3f, 0.1f);
+            ParticleSystem aura = auraObj.AddComponent<ParticleSystem>();
+            var am = aura.main;
+            am.startLifetime = 2.0f;
+            am.startSpeed = 0.55f;
+            am.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
+            am.startColor = new ParticleSystem.MinMaxGradient(new Color(0.35f, 1f, 0.92f, 0.8f), new Color(1f, 0.85f, 0.45f, 0.8f));
+            var aem = aura.emission;
+            aem.rateOverTime = 22f;
+            var ash = aura.shape;
+            ash.shapeType = ParticleSystemShapeType.Circle;
+            ash.radius = 0.95f;
+            aura.GetComponent<ParticleSystemRenderer>().sharedMaterial = MakeParticleMat(Color.white);
+
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(quad.GetComponent<Collider>());
             quad.transform.SetParent(_enemyRoot.transform, false);
-            quad.transform.localScale = new Vector3(2.15f, 2.15f, 1f);
+            quad.transform.localScale = new Vector3(2.45f, 2.45f, 1f);
             _enemyRenderer = quad.GetComponent<Renderer>();
             _enemyRoot.SetActive(false);
         }
@@ -461,6 +490,8 @@ namespace Osotati
                 _floorCircle.Rotate(0f, 0f, 14f * Time.deltaTime);
             if (_boardCircle != null)
                 _boardCircle.Rotate(0f, 0f, -22f * Time.deltaTime);
+            if (_enemyHalo != null)
+                _enemyHalo.Rotate(0f, 0f, 32f * Time.deltaTime);
 
             for (int i = 0; i < _crystals.Count; i++)
             {
