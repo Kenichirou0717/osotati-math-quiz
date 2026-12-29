@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>monaka1234 ポータル</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+        background: radial-gradient(circle at top, #064e3b 0%, #020617 65%);
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .container { width: 100%; max-width: 780px; }
+      h1 {
+        font-size: 2rem;
+        margin: 0 0 8px;
+        background: linear-gradient(90deg, #6ee7b7, #fde68a);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .sub { color: #94a3b8; margin: 0 0 28px; font-size: 0.95rem; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+      .card {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+        background: rgba(15, 23, 42, 0.88);
+        border: 2px solid rgba(251, 191, 36, 0.45);
+        border-radius: 20px;
+        padding: 24px;
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .card:hover {
+        transform: translateY(-3px);
+        border-color: #fbbf24;
+        box-shadow: 0 16px 36px rgba(6, 78, 59, 0.5);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        margin-bottom: 10px;
+      }
+      .card h2 { margin: 0 0 8px; font-size: 1.25rem; color: #fef3c7; }
+      .card p { margin: 0 0 16px; font-size: 0.9rem; line-height: 1.65; color: #cbd5e1; }
+      .cta { font-size: 0.9rem; font-weight: 800; color: #fbbf24; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>monaka1234 Portal</h1>
+      <p class="sub">公開中のゲーム・アプリ配布ページ</p>
+      <div class="grid">
+        <a class="card" href="/osotati/">
+          <span class="badge">Unity 3D版 ・ Windowsインストーラー配布</span>
+          <h2>遅達の勉強ゲームをダウンロード</h2>
+          <p>
+            遅達学園のふしぎな算数教室（Unity 3D版）！魔法陣きらめく3D教室で、妖夢先生の黒板授業と霊夢・魔理沙の魔法クイズバトルを楽しもう！
+          </p>
+          <span class="cta">ダウンロードページへ (/osotati/) →</span>
+        </a>
+      </div>
+      <p style="margin-top: 28px; text-align: center; font-size: 0.8rem; color: #94a3b8;">
+        立ち絵 : くまの巣式 様
+      </p>
+    </main>
+  </body>
+</html>

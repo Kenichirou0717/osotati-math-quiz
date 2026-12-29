@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build_win/
+*.log
+firebase-debug.log
+
+# Unity generated folders
+unity_osotati/Library/
+unity_osotati/Temp/
+unity_osotati/Obj/
+unity_osotati/Build/
+unity_osotati/Builds/
+unity_osotati/Logs/
+unity_osotati/UserSettings/
+unity_osotati/*.csproj
+unity_osotati/*.sln
+
+# Large generated archives / installers (distributed via GitHub Releases)
+hosting_public/osotati/OsotatiMathSetup.zip
+hosting_public/osotati/OsotatiMathSetup.exe
+installer/*.exe
+installer/*.zip
