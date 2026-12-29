@@ -5,6 +5,7 @@ namespace Osotati
     public class SoundSynth : MonoBehaviour
     {
         private AudioSource _source;
+        private AudioSource _chimeSource;
         public bool Enabled { get; set; } = true;
 
         private AudioClip _click;
@@ -14,11 +15,17 @@ namespace Osotati
         private AudioClip _magic;
         private AudioClip _skill;
         private AudioClip _victory;
+        private AudioClip _chime;
 
         private void Awake()
         {
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
+
+            _chimeSource = gameObject.AddComponent<AudioSource>();
+            _chimeSource.playOnAwake = false;
+            _chimeSource.volume = 0.85f;
+            _chime = Resources.Load<AudioClip>("Audio/chime");
 
             _click = MakeTone(new[] { 660f }, new[] { 0.06f }, 0.18f);
             _panel = MakeTone(new[] { 523.25f, 783.99f }, new[] { 0.07f, 0.1f }, 0.2f);
@@ -36,6 +43,24 @@ namespace Osotati
         public void PlayMagic() => Play(_magic);
         public void PlaySkill() => Play(_skill);
         public void PlayVictory() => Play(_victory);
+
+        public void PlayChime()
+        {
+            if (Enabled && _chime != null && _chimeSource != null)
+            {
+                _chimeSource.Stop();
+                _chimeSource.clip = _chime;
+                _chimeSource.Play();
+            }
+        }
+
+        public void StopChime()
+        {
+            if (_chimeSource != null && _chimeSource.isPlaying)
+            {
+                _chimeSource.Stop();
+            }
+        }
 
         private void Play(AudioClip clip)
         {

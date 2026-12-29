@@ -31,6 +31,7 @@ namespace Osotati
         private StageData _activeStage;
         private bool _isOutroStory;
         private int _storyIndex;
+        private string _lastChimeKey = "";
         private int _lectureIndex;
 
         // 設定
@@ -479,6 +480,7 @@ namespace Osotati
             _activeStage = stage;
             _isOutroStory = false;
             _storyIndex = 0;
+            _lastChimeKey = "";
             _screen = ScreenState.Story;
             RenderScreen();
         }
@@ -495,6 +497,16 @@ namespace Osotati
                 return;
             }
             StoryLineData line = lines[_storyIndex];
+
+            string chimeKey = $"{_activeStage.Id}_{_isOutroStory}_{_storyIndex}";
+            if (_lastChimeKey != chimeKey)
+            {
+                _lastChimeKey = chimeKey;
+                if (!string.IsNullOrEmpty(line.Text) && line.Text.Contains("キーンコーン"))
+                {
+                    _sfx.PlayChime();
+                }
+            }
 
             RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.90f), new Vector2(0.56f, 0.97f), new Color(0.06f, 0.22f, 0.16f, 0.92f), new Color(0.9f, 0.7f, 0.25f));
             MakeText(top, _activeStage.Title, 18, new Color(1f, 0.94f, 0.7f), TextAnchor.MiddleLeft);
@@ -533,6 +545,7 @@ namespace Osotati
 
         private void FinishStory()
         {
+            _sfx.StopChime();
             if (!_isOutroStory)
             {
                 _lectureIndex = 0;
