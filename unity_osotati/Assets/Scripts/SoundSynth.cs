@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Osotati
@@ -6,6 +8,9 @@ namespace Osotati
     {
         private AudioSource _source;
         private AudioSource _chimeSource;
+        private AudioSource _voiceSource;
+        private Coroutine _voiceSeqRoutine;
+        private readonly Dictionary<int, AudioClip> _voiceCache = new Dictionary<int, AudioClip>();
         public bool Enabled { get; set; } = true;
 
         private AudioClip _click;
@@ -24,8 +29,12 @@ namespace Osotati
 
             _chimeSource = gameObject.AddComponent<AudioSource>();
             _chimeSource.playOnAwake = false;
-            _chimeSource.volume = 0.85f;
+            _chimeSource.volume = 0.55f;
             _chime = Resources.Load<AudioClip>("Audio/chime");
+
+            _voiceSource = gameObject.AddComponent<AudioSource>();
+            _voiceSource.playOnAwake = false;
+            _voiceSource.volume = 1.0f;
 
             _click = MakeTone(new[] { 660f }, new[] { 0.06f }, 0.18f);
             _panel = MakeTone(new[] { 523.25f, 783.99f }, new[] { 0.07f, 0.1f }, 0.2f);
@@ -59,6 +68,61 @@ namespace Osotati
             if (_chimeSource != null && _chimeSource.isPlaying)
             {
                 _chimeSource.Stop();
+            }
+        }
+
+        private AudioClip GetVoiceClip(int voiceId)
+        {
+            if (voiceId <= 0) return null;
+            if (_voiceCache.TryGetValue(voiceId, out AudioClip clip)) return clip;
+            clip = Resources.Load<AudioClip>($"Audio/Voices/{voiceId}");
+            _voiceCache[voiceId] = clip;
+            return clip;
+        }
+
+        public void PlayVoice(int voiceId)
+        {
+            StopVoice();
+            if (!Enabled || voiceId <= 0 || _voiceSource == null) return;
+            AudioClip clip = GetVoiceClip(voiceId);
+            if (clip != null)
+            {
+                _voiceSource.clip = clip;
+                _voiceSource.Play();
+            }
+        }
+
+        public void PlayVoiceSequence(params int[] voiceIds)
+        {
+            StopVoice();
+            if (!Enabled || voiceIds == null || voiceIds.Length == 0 || _voiceSource == null) return;
+            _voiceSeqRoutine = StartCoroutine(VoiceSequenceRoutine(voiceIds));
+        }
+
+        private IEnumerator VoiceSequenceRoutine(int[] voiceIds)
+        {
+            foreach (int id in voiceIds)
+            {
+                if (!Enabled) yield break;
+                AudioClip clip = GetVoiceClip(id);
+                if (clip == null) continue;
+                _voiceSource.clip = clip;
+                _voiceSource.Play();
+                yield return new WaitForSeconds(clip.length + 0.25f);
+            }
+            _voiceSeqRoutine = null;
+        }
+
+        public void StopVoice()
+        {
+            if (_voiceSeqRoutine != null)
+            {
+                StopCoroutine(_voiceSeqRoutine);
+                _voiceSeqRoutine = null;
+            }
+            if (_voiceSource != null && _voiceSource.isPlaying)
+            {
+                _voiceSource.Stop();
             }
         }
 

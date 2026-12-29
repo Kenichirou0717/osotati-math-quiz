@@ -32,6 +32,7 @@ namespace Osotati
         private bool _isOutroStory;
         private int _storyIndex;
         private string _lastChimeKey = "";
+        private string _lastVoiceKey = "";
         private int _lectureIndex;
 
         // 設定
@@ -481,6 +482,7 @@ namespace Osotati
             _isOutroStory = false;
             _storyIndex = 0;
             _lastChimeKey = "";
+            _lastVoiceKey = "";
             _screen = ScreenState.Story;
             RenderScreen();
         }
@@ -506,6 +508,7 @@ namespace Osotati
                 {
                     _sfx.PlayChime();
                 }
+                _sfx.PlayVoice(line.VoiceId);
             }
 
             RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.90f), new Vector2(0.56f, 0.97f), new Color(0.06f, 0.22f, 0.16f, 0.92f), new Color(0.9f, 0.7f, 0.25f));
@@ -546,6 +549,8 @@ namespace Osotati
         private void FinishStory()
         {
             _sfx.StopChime();
+            _sfx.StopVoice();
+            _lastVoiceKey = "";
             if (!_isOutroStory)
             {
                 _lectureIndex = 0;
@@ -565,6 +570,13 @@ namespace Osotati
         {
             LectureSlideData slide = _activeStage.Lecture[_lectureIndex];
             bool isLast = _lectureIndex == _activeStage.Lecture.Length - 1;
+
+            string lecVoiceKey = $"lec_{_activeStage.Id}_{_lectureIndex}";
+            if (_lastVoiceKey != lecVoiceKey)
+            {
+                _lastVoiceKey = lecVoiceKey;
+                _sfx.PlayVoiceSequence(slide.YoumuVoiceId, slide.StudentVoiceId);
+            }
 
             RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.90f), new Vector2(0.70f, 0.97f), new Color(0.06f, 0.24f, 0.17f, 0.94f), new Color(0.95f, 0.76f, 0.28f));
             MakeText(top, $"妖夢先生の黒板授業（{_lectureIndex + 1}/{_activeStage.Lecture.Length}）：{slide.Heading}", 18, new Color(1f, 0.94f, 0.65f), TextAnchor.MiddleLeft);
@@ -621,6 +633,8 @@ namespace Osotati
         // ============================================================
         private void StartBattle()
         {
+            _sfx.StopVoice();
+            _lastVoiceKey = "";
             _partyHp = MaxPartyHp;
             _enemyHp = _activeStage.EnemyMaxHp;
             _enemyCountdown = _activeStage.EnemyInterval;
@@ -986,6 +1000,13 @@ namespace Osotati
 
         private void DrawExplanationOverlay(MathQuestionData q, int selected, bool isCorrect, Action onContinue, string btnLabel)
         {
+            string expVoiceKey = $"exp_{q.Id}_{_totalAnswered}_{selected}";
+            if (_lastVoiceKey != expVoiceKey)
+            {
+                _lastVoiceKey = expVoiceKey;
+                _sfx.PlayVoice(q.CommentVoiceId);
+            }
+
             RectTransform dim = MakePanel(_rootPanel, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.74f), null, true);
             RectTransform modal = MakePanel(dim, new Vector2(0.12f, 0.06f), new Vector2(0.88f, 0.94f), new Color(0.05f, 0.09f, 0.16f, 0.98f), new Color(0.95f, 0.76f, 0.28f));
 
@@ -1006,7 +1027,7 @@ namespace Osotati
             MakeText(yBox, $"【妖夢先生のワンポイント】\n{q.YoumuComment}", 16, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.16f, 0.04f), new Vector2(0.98f, 0.96f));
 
             MakeButton(modal, new Vector2(0.66f, 0.02f), new Vector2(0.97f, 0.11f), btnLabel,
-                new Color(0.10f, 0.60f, 0.44f, 1f), new Color(1f, 0.88f, 0.38f), 18, onContinue);
+                new Color(0.10f, 0.60f, 0.44f, 1f), new Color(1f, 0.88f, 0.38f), 18, () => { _sfx.StopVoice(); onContinue(); });
         }
 
         // ============================================================

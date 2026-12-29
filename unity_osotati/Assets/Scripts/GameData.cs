@@ -16,6 +16,7 @@ namespace Osotati
         public string RightExp;
         public string CenterChar;
         public string CenterExp;
+        public int VoiceId;
     }
 
     public class LectureSlideData
@@ -31,6 +32,8 @@ namespace Osotati
         public string StudentChar;
         public string StudentExp;
         public string StudentText;
+        public int YoumuVoiceId;
+        public int StudentVoiceId;
     }
 
     public class MathQuestionData
@@ -46,6 +49,7 @@ namespace Osotati
         public string Hint;
         public string[] ExplanationSteps;
         public string YoumuComment;
+        public int CommentVoiceId;
     }
 
     public class StageData
@@ -72,7 +76,7 @@ namespace Osotati
     {
         public static List<StageData> BuildStages()
         {
-            return new List<StageData>
+            var stages = new List<StageData>
             {
                 new StageData
                 {
@@ -378,6 +382,25 @@ namespace Osotati
                     }
                 }
             };
+
+            // export_dialogues.mjs と完全同一の出現順で 1..67 のボイスIDを自動割り当て
+            int voiceNo = 1;
+            foreach (var st in stages)
+            {
+                if (st.IntroStory != null)
+                    foreach (var line in st.IntroStory) line.VoiceId = voiceNo++;
+                if (st.Lecture != null)
+                    foreach (var lec in st.Lecture)
+                    {
+                        lec.YoumuVoiceId = voiceNo++;
+                        lec.StudentVoiceId = voiceNo++;
+                    }
+                if (st.OutroStory != null)
+                    foreach (var line in st.OutroStory) line.VoiceId = voiceNo++;
+                if (st.Questions != null)
+                    foreach (var q in st.Questions) q.CommentVoiceId = voiceNo++;
+            }
+            return stages;
         }
     }
 }
