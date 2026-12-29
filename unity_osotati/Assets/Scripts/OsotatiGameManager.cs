@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -347,7 +348,7 @@ namespace Osotati
             return t;
         }
 
-        private Button MakeButton(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string label, Color bg, Color border, int fontSize, Action onClick, bool interactable = true)
+        private Button MakeButton(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string label, Color bg, Color border, int fontSize, Action onClick, bool interactable = true, bool renderFractions = false)
         {
             RectTransform rt = MakePanel(parent, anchorMin, anchorMax, interactable ? bg : new Color(0.18f, 0.2f, 0.24f, 0.72f), border, true);
             Button btn = rt.gameObject.AddComponent<Button>();
@@ -357,8 +358,172 @@ namespace Osotati
             cb.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
             btn.colors = cb;
             btn.onClick.AddListener(() => { _sfx.PlayClick(); onClick(); });
-            MakeText(rt, label, fontSize, interactable ? Color.white : new Color(0.6f, 0.65f, 0.7f));
+            if (renderFractions && HasFraction(label))
+                MakeMathDisplay(rt, label, fontSize, interactable ? Color.white : new Color(0.6f, 0.65f, 0.7f), TextAnchor.MiddleCenter);
+            else
+                MakeText(rt, label, fontSize, interactable ? Color.white : new Color(0.6f, 0.65f, 0.7f));
             return btn;
+        }
+
+        private static readonly Regex FractionRegex = new Regex(@"(?<num>\d+)/(?<den>\d+)", RegexOptions.Compiled);
+
+        private static bool HasFraction(string text)
+        {
+            return !string.IsNullOrEmpty(text) && FractionRegex.IsMatch(text);
+        }
+
+        /// <summary>
+        /// 「2/3」などの分数を縦2段（分子／横線／分母）でインライン描画する算数用ビュー
+        /// </summary>
+        private void MakeMathDisplay(Transform parent, string content, int fontSize, Color color,
+            TextAnchor align = TextAnchor.MiddleCenter, Vector2? anchorMin = null, Vector2? anchorMax = null, int padX = 12, int padY = 6)
+        {
+            if (!HasFraction(content))
+            {
+                MakeText(parent, content, fontSize, color, align, FontStyle.Bold, anchorMin, anchorMax, padX, padY);
+                return;
+            }
+
+            GameObject container = new GameObject("MathDisplay");
+            container.transform.SetParent(parent, false);
+            RectTransform crt = container.AddComponent<RectTransform>();
+            crt.anchorMin = anchorMin ?? Vector2.zero;
+            crt.anchorMax = anchorMax ?? Vector2.one;
+            crt.offsetMin = new Vector2(padX, padY);
+            crt.offsetMax = new Vector2(-padX, -padY);
+
+            VerticalLayoutGroup vlg = container.AddComponent<VerticalLayoutGroup>();
+            vlg.childAlignment = align;
+            vlg.spacing = 6f;
+            vlg.childControlWidth = false;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = false;
+            vlg.childForceExpandHeight = false;
+
+            string[] lines = content.Split('\n');
+            int effectiveSize = lines.Length >= 5 ? Mathf.Max(14, fontSize - 3)
+                              : lines.Length >= 3 ? Mathf.Max(15, fontSize - 2)
+                              : fontSize;
+
+            foreach (string rawLine in lines)
+            {
+                GameObject row = new GameObject("MathRow");
+                row.transform.SetParent(container.transform, false);
+                RectTransform rrt = row.AddComponent<RectTransform>();
+                rrt.sizeDelta = new Vector2(10f, effectiveSize * 2.1f);
+
+                HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.spacing = 2f;
+                hlg.childControlWidth = false;
+                hlg.childControlHeight = false;
+                hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
+
+                ContentSizeFitter rcsf = row.AddComponent<ContentSizeFitter>();
+                rcsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                rcsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+                int lastIdx = 0;
+                foreach (Match m in FractionRegex.Matches(rawLine))
+                {
+                    if (m.Index > lastIdx)
+                    {
+                        AddInlineText(row.transform, rawLine.Substring(lastIdx, m.Index - lastIdx), effectiveSize, color);
+                    }
+                    AddStackedFraction(row.transform, m.Groups["num"].Value, m.Groups["den"].Value, effectiveSize, color);
+                    lastIdx = m.Index + m.Length;
+                }
+                if (lastIdx < rawLine.Length)
+                {
+                    AddInlineText(row.transform, rawLine.Substring(lastIdx), effectiveSize, color);
+                }
+            }
+        }
+
+        private void AddInlineText(Transform parent, string text, int fontSize, Color color)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            GameObject go = new GameObject("InlineTxt");
+            go.transform.SetParent(parent, false);
+            Text t = go.AddComponent<Text>();
+            t.font = _jpFont;
+            t.text = text;
+            t.fontSize = fontSize;
+            t.fontStyle = FontStyle.Bold;
+            t.color = color;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            Shadow sh = go.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            sh.effectDistance = new Vector2(1.2f, -1.2f);
+            ContentSizeFitter csf = go.AddComponent<ContentSizeFitter>();
+            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        }
+
+        private void AddStackedFraction(Transform parent, string num, string den, int fontSize, Color color)
+        {
+            int fracFont = Mathf.Max(12, Mathf.RoundToInt(fontSize * 0.80f));
+            int maxChars = Mathf.Max(num.Length, den.Length);
+            float fracWidth = Mathf.Max(fracFont * 1.35f, maxChars * fracFont * 0.75f + 10f);
+
+            GameObject frac = new GameObject($"Frac_{num}_{den}");
+            frac.transform.SetParent(parent, false);
+            RectTransform frt = frac.AddComponent<RectTransform>();
+            frt.sizeDelta = new Vector2(fracWidth + 6f, fracFont * 2.35f);
+
+            VerticalLayoutGroup vlg = frac.AddComponent<VerticalLayoutGroup>();
+            vlg.childAlignment = TextAnchor.MiddleCenter;
+            vlg.spacing = 1f;
+            vlg.padding = new RectOffset(3, 3, 0, 0);
+            vlg.childControlWidth = false;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = false;
+            vlg.childForceExpandHeight = false;
+
+            // 分子（上段）
+            GameObject numObj = new GameObject("Num");
+            numObj.transform.SetParent(frac.transform, false);
+            RectTransform nrt = numObj.AddComponent<RectTransform>();
+            nrt.sizeDelta = new Vector2(fracWidth, fracFont * 1.05f);
+            Text nt = numObj.AddComponent<Text>();
+            nt.font = _jpFont;
+            nt.text = num;
+            nt.fontSize = fracFont;
+            nt.fontStyle = FontStyle.Bold;
+            nt.color = color;
+            nt.alignment = TextAnchor.MiddleCenter;
+            nt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            nt.verticalOverflow = VerticalWrapMode.Overflow;
+            nt.raycastTarget = false;
+
+            // 横線（括線）
+            GameObject barObj = new GameObject("Bar");
+            barObj.transform.SetParent(frac.transform, false);
+            RectTransform brt = barObj.AddComponent<RectTransform>();
+            brt.sizeDelta = new Vector2(fracWidth, 2.2f);
+            Image barImg = barObj.AddComponent<Image>();
+            barImg.color = color;
+            barImg.raycastTarget = false;
+
+            // 分母（下段）
+            GameObject denObj = new GameObject("Den");
+            denObj.transform.SetParent(frac.transform, false);
+            RectTransform drt = denObj.AddComponent<RectTransform>();
+            drt.sizeDelta = new Vector2(fracWidth, fracFont * 1.05f);
+            Text dt = denObj.AddComponent<Text>();
+            dt.font = _jpFont;
+            dt.text = den;
+            dt.fontSize = fracFont;
+            dt.fontStyle = FontStyle.Bold;
+            dt.color = color;
+            dt.alignment = TextAnchor.MiddleCenter;
+            dt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            dt.verticalOverflow = VerticalWrapMode.Overflow;
+            dt.raycastTarget = false;
         }
 
         private void MakePortrait(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string charId, string exp, bool flip = false)
@@ -591,13 +756,13 @@ namespace Osotati
             string pointsStr = "";
             for (int i = 0; i < slide.BoardPoints.Length; i++)
                 pointsStr += $"({i + 1}) {slide.BoardPoints[i]}\n";
-            MakeText(board, pointsStr.TrimEnd(), 19, Color.white, TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.02f, 0.42f), new Vector2(0.98f, 0.82f));
+            MakeMathDisplay(board, pointsStr.TrimEnd(), 18, Color.white, TextAnchor.UpperLeft, new Vector2(0.02f, 0.42f), new Vector2(0.98f, 0.82f));
 
             if (!string.IsNullOrEmpty(slide.ExampleProblem))
             {
                 RectTransform ex = MakePanel(board, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.39f), new Color(0.03f, 0.09f, 0.12f, 0.86f), new Color(0.4f, 0.9f, 0.72f));
                 string exText = $"{slide.ExampleProblem}\n→ {string.Join(" ／ ", slide.ExampleSteps)}\n★ 答え：{slide.ExampleAnswer}";
-                MakeText(ex, exText, 17, new Color(0.9f, 1f, 0.85f), TextAnchor.MiddleLeft);
+                MakeMathDisplay(ex, exText, 17, new Color(0.9f, 1f, 0.85f), TextAnchor.MiddleLeft);
             }
 
             // 先生＆生徒の掛け合い枠（y: 0.13..0.34、画像とテキストを完全分離）
@@ -743,15 +908,15 @@ namespace Osotati
                     _timerText = MakeText(qBox, $"{Mathf.CeilToInt(_timeLeft)}秒", 17, Color.white, TextAnchor.MiddleRight, FontStyle.Bold, new Vector2(0.88f, 0.87f), new Vector2(0.98f, 0.98f));
                 }
 
-                // 問題文（黒板風カード）
+                // 問題文（黒板風カード・分数2段対応）
                 RectTransform pCard = MakePanel(qBox, new Vector2(0.03f, 0.50f), new Vector2(0.97f, 0.85f), new Color(0.07f, 0.24f, 0.18f, 0.98f), new Color(0.75f, 0.52f, 0.2f));
-                MakeText(pCard, _currentQ.Prompt, 23, Color.white);
+                MakeMathDisplay(pCard, _currentQ.Prompt, 22, Color.white, TextAnchor.MiddleCenter);
 
                 // ヒント行
                 if (_showHint)
                 {
                     RectTransform hCard = MakePanel(qBox, new Vector2(0.03f, 0.39f), new Vector2(0.97f, 0.48f), new Color(0.32f, 0.22f, 0.04f, 0.95f), new Color(1f, 0.82f, 0.3f));
-                    MakeText(hCard, $"💡 妖夢先生のヒント：{_currentQ.Hint}", 16, new Color(1f, 0.95f, 0.72f));
+                    MakeMathDisplay(hCard, $"💡 妖夢先生のヒント：{_currentQ.Hint}", 15, new Color(1f, 0.95f, 0.72f), TextAnchor.MiddleCenter);
                 }
                 else
                 {
@@ -773,14 +938,14 @@ namespace Osotati
                     MakeButton(qBox, new Vector2(cx0, cy0), new Vector2(cx1, cy1),
                         $"{abcd[idx]}.  {_currentQ.Choices[idx]}",
                         new Color(0.12f, 0.18f, 0.32f, 0.98f), new Color(0.45f, 0.82f, 0.95f), 21,
-                        () => SubmitAnswer(idx), !elim);
+                        () => SubmitAnswer(idx), !elim, renderFractions: true);
                 }
             }
             else if (_showingFeedback && !_showingExplanation && _currentQ != null)
             {
                 RectTransform fb = MakePanel(_rootPanel, new Vector2(0.18f, 0.22f), new Vector2(0.82f, 0.48f), new Color(0.06f, 0.24f, 0.17f, 0.96f), new Color(1f, 0.84f, 0.32f), true);
                 MakeText(fb, _lastCorrect ? "★ 正解！すごいぞー！ ★" : "おしい！", 26, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.60f), new Vector2(1f, 0.96f));
-                MakeText(fb, $"答え：{_currentQ.Choices[_currentQ.AnswerIndex]}", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.34f), new Vector2(1f, 0.62f));
+                MakeMathDisplay(fb, $"答え：{_currentQ.Choices[_currentQ.AnswerIndex]}", 20, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 0.34f), new Vector2(1f, 0.62f));
 
                 MakeButton(fb, new Vector2(0.06f, 0.08f), new Vector2(0.48f, 0.31f), "妖夢先生の説明を見る",
                     new Color(0.14f, 0.24f, 0.38f, 1f), new Color(0.55f, 0.9f, 0.95f), 16,
@@ -1013,14 +1178,14 @@ namespace Osotati
             RectTransform hdr = MakePanel(modal, new Vector2(0f, 0.87f), new Vector2(1f, 1f), isCorrect ? new Color(0.08f, 0.42f, 0.32f, 1f) : new Color(0.52f, 0.12f, 0.20f, 1f));
             MakeText(hdr, isCorrect ? "★ 正解！黒板でふりかえろう！" : "おしい！黒板で解き方を確認しよう！", 22, Color.white);
 
-            MakeText(modal, q.Prompt, 19, new Color(0.9f, 0.96f, 1f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.85f));
+            MakeMathDisplay(modal, q.Prompt, 18, new Color(0.9f, 0.96f, 1f), TextAnchor.MiddleLeft, new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.85f));
 
             string ansInfo = $"正解：{q.Choices[q.AnswerIndex]}    ／    選んだ答え：{(selected >= 0 ? q.Choices[selected] : "時間切れ")}";
             RectTransform ansBox = MakePanel(modal, new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.69f), new Color(0.08f, 0.22f, 0.18f, 0.92f), new Color(0.4f, 0.9f, 0.7f));
-            MakeText(ansBox, ansInfo, 18, new Color(1f, 0.94f, 0.62f));
+            MakeMathDisplay(ansBox, ansInfo, 17, new Color(1f, 0.94f, 0.62f), TextAnchor.MiddleCenter);
 
             RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.97f, 0.58f), new Color(0.06f, 0.22f, 0.16f, 0.96f), new Color(0.76f, 0.52f, 0.2f));
-            MakeText(stepBox, "【黒板メモ：途中の式と考え方】\n" + string.Join("\n", q.ExplanationSteps), 17, Color.white, TextAnchor.UpperLeft);
+            MakeMathDisplay(stepBox, "【黒板メモ：途中の式と考え方】\n" + string.Join("\n", q.ExplanationSteps), 16, Color.white, TextAnchor.UpperLeft);
 
             RectTransform yBox = MakePanel(modal, new Vector2(0.03f, 0.13f), new Vector2(0.97f, 0.27f), new Color(0.05f, 0.16f, 0.20f, 0.96f), new Color(0.35f, 0.88f, 0.8f));
             MakePortrait(yBox, new Vector2(0.01f, 0.06f), new Vector2(0.14f, 0.94f), "youmu", isCorrect ? "happy" : "normal");
@@ -1107,7 +1272,7 @@ namespace Osotati
             {
                 RectTransform dim = MakePanel(_rootPanel, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.74f), null, true);
                 RectTransform box = MakePanel(dim, new Vector2(0.16f, 0.18f), new Vector2(0.84f, 0.82f), new Color(0.05f, 0.10f, 0.18f, 0.98f), new Color(1f, 0.82f, 0.3f));
-                MakeText(box, $"【復習：{_reviewQ.Category}】\n\n{_reviewQ.Prompt}", 21, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.04f, 0.50f), new Vector2(0.96f, 0.94f));
+                MakeMathDisplay(box, $"【復習：{_reviewQ.Category}】\n\n{_reviewQ.Prompt}", 20, Color.white, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.50f), new Vector2(0.96f, 0.94f));
 
                 string[] abcd = { "A", "B", "C", "D" };
                 for (int i = 0; i < 4; i++)
@@ -1127,7 +1292,7 @@ namespace Osotati
                             PlayerPrefs.SetInt($"q_last_{_reviewQ.Id}", ok ? 1 : 0);
                             PlayerPrefs.Save();
                             RenderScreen();
-                        });
+                        }, true, renderFractions: true);
                 }
             }
             else if (_reviewQ != null && _reviewSelected >= 0)
