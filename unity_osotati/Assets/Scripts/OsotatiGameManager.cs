@@ -48,7 +48,7 @@ namespace Osotati
 
         // バトル状態
         private const int MaxPartyHp = 1000;
-        private const float TimeLimit = 45f;
+        private const float TimeLimit = 90f;
         private int _partyHp;
         private int _enemyHp;
         private int _enemyCountdown;
