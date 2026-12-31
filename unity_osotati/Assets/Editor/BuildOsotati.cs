@@ -57,7 +57,7 @@ namespace Osotati.EditorTools
 
             PlayerSettings.companyName = "OsotatiGakuen";
             PlayerSettings.productName = "OsotatiMathQuiz";
-            PlayerSettings.bundleVersion = "1.0.6";
+            PlayerSettings.bundleVersion = "1.0.7";
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

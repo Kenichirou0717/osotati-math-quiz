@@ -316,46 +316,167 @@ namespace Osotati
             }
         }
 
+        private Texture2D GenerateSoftGlowTexture(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] px = new Color[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float ny = (y - half) / half;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - r), 2.4f);
+                    // 十字の小さなきらめき
+                    float star = Mathf.Clamp01(1f - Mathf.Abs(nx) * 8f) * Mathf.Clamp01(1f - Mathf.Abs(ny) * 1.4f)
+                               + Mathf.Clamp01(1f - Mathf.Abs(ny) * 8f) * Mathf.Clamp01(1f - Mathf.Abs(nx) * 1.4f);
+                    float alpha = Mathf.Clamp01(a + star * 0.45f * Mathf.Clamp01(1f - r));
+                    px[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private Texture2D GenerateSakuraPetalTexture(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] px = new Color[size * size];
+            float half = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // u: -1..1（横）, v: -1..1（下=根元, 上=花びら先端）
+                    float u = (x - half) / (half * 0.88f);
+                    float v = (y - half) / (half * 0.90f);
+
+                    // 桜の花びら輪郭：下はすぼまり、上はふっくら＋中央にV字の切れ込み
+                    float widthScale = Mathf.Lerp(0.32f, 0.78f, Mathf.Clamp01((v + 1f) * 0.55f));
+                    float tipNotch = v > 0.35f ? 0.28f * Mathf.Exp(-u * u * 18f) * Mathf.Clamp01((v - 0.35f) / 0.65f) : 0f;
+                    float adjV = v + tipNotch;
+                    float dist = (u * u) / (widthScale * widthScale) + adjV * adjV;
+
+                    float alpha = Mathf.Clamp01((1.0f - dist) * 5.5f);
+                    if (alpha > 0f)
+                    {
+                        // 根元は少し濃い桃色、中央〜先端は透明感のある淡い桜色
+                        float grad = Mathf.Clamp01((v + 1f) * 0.5f);
+                        Color basePink = new Color(1f, 0.66f, 0.78f, 1f);
+                        Color tipWhite = new Color(1f, 0.92f, 0.96f, 1f);
+                        Color col = Color.Lerp(basePink, tipWhite, grad);
+                        // うっすら花脈の陰影
+                        float vein = 1f - 0.06f * Mathf.Exp(-u * u * 40f);
+                        col.r *= vein;
+                        col.g *= vein;
+                        col.a = alpha * 0.94f;
+                        px[y * size + x] = col;
+                    }
+                    else
+                    {
+                        px[y * size + x] = Color.clear;
+                    }
+                }
+            }
+
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
         private void BuildAmbientParticles()
         {
-            // キラキラ舞い上がる魔力パーティクル
+            Texture2D glowTex = GenerateSoftGlowTexture(64);
+            Texture2D petalTex = GenerateSakuraPetalTexture(128);
+
+            // キラキラ舞い上がる魔力パーティクル（ソフト発光テクスチャ）
             GameObject pObj = new GameObject("AmbientMagicParticles");
             pObj.transform.position = new Vector3(0f, 0.3f, 1.0f);
             _ambientMagic = pObj.AddComponent<ParticleSystem>();
             var main = _ambientMagic.main;
-            main.startLifetime = 4.5f;
-            main.startSpeed = 0.65f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.4f, 1f, 0.9f, 0.85f), new Color(1f, 0.9f, 0.45f, 0.85f));
-            main.maxParticles = 160;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3.8f, 5.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.24f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.45f, 1f, 0.92f, 0.85f), new Color(1f, 0.92f, 0.50f, 0.85f));
+            main.maxParticles = 140;
 
             var emission = _ambientMagic.emission;
-            emission.rateOverTime = 28f;
+            emission.rateOverTime = 24f;
 
             var shape = _ambientMagic.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(11f, 0.5f, 9f);
 
-            var psRenderer = _ambientMagic.GetComponent<ParticleSystemRenderer>();
-            psRenderer.sharedMaterial = MakeParticleMat(Color.white);
+            var pColLife = _ambientMagic.colorOverLifetime;
+            pColLife.enabled = true;
+            Gradient pGrad = new Gradient();
+            pGrad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f) }
+            );
+            pColLife.color = pGrad;
 
-            // 桜の花びらパーティクル
+            var psRenderer = _ambientMagic.GetComponent<ParticleSystemRenderer>();
+            Material glowMat = MakeParticleMat(Color.white);
+            glowMat.mainTexture = glowTex;
+            psRenderer.sharedMaterial = glowMat;
+
+            // 本格的な桜の花びらパーティクル（花びら形状＋3軸ひらひら回転＋風のゆらぎ＋フェード）
             GameObject sObj = new GameObject("SakuraParticles");
-            sObj.transform.position = new Vector3(-5.5f, 4.5f, 1.5f);
+            sObj.transform.position = new Vector3(-5.4f, 4.6f, 1.2f);
             _sakuraParticles = sObj.AddComponent<ParticleSystem>();
             var smain = _sakuraParticles.main;
-            smain.startLifetime = 6f;
-            smain.startSpeed = 1.1f;
-            smain.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.15f);
-            smain.startColor = new Color(1f, 0.76f, 0.86f, 0.85f);
-            smain.gravityModifier = 0.08f;
+            smain.startLifetime = new ParticleSystem.MinMaxCurve(6.5f, 9.5f);
+            smain.startSpeed = new ParticleSystem.MinMaxCurve(0.55f, 1.15f);
+            smain.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.26f);
+            smain.startRotation3D = true;
+            smain.startRotationX = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smain.startRotationY = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smain.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smain.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1f, 0.86f, 0.92f, 0.95f),
+                new Color(1f, 0.74f, 0.84f, 0.95f)
+            );
+            smain.gravityModifier = 0.045f;
+            smain.maxParticles = 120;
+
             var sem = _sakuraParticles.emission;
-            sem.rateOverTime = 14f;
+            sem.rateOverTime = 11f;
+
             var sshape = _sakuraParticles.shape;
             sshape.shapeType = ParticleSystemShapeType.Box;
-            sshape.scale = new Vector3(1f, 3f, 7f);
-            sObj.transform.rotation = Quaternion.Euler(10f, 75f, 0f);
-            _sakuraParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial = MakeParticleMat(new Color(1f, 0.78f, 0.88f, 0.9f));
+            sshape.scale = new Vector3(1.2f, 2.8f, 8.0f);
+            sObj.transform.rotation = Quaternion.Euler(14f, 82f, 0f);
+
+            var srot = _sakuraParticles.rotationOverLifetime;
+            srot.enabled = true;
+            srot.separateAxes = true;
+            srot.x = new ParticleSystem.MinMaxCurve(-2.2f, 2.2f);
+            srot.y = new ParticleSystem.MinMaxCurve(-2.6f, 2.6f);
+            srot.z = new ParticleSystem.MinMaxCurve(-1.8f, 1.8f);
+
+            var snoise = _sakuraParticles.noise;
+            snoise.enabled = true;
+            snoise.strength = 0.65f;
+            snoise.frequency = 0.35f;
+            snoise.scrollSpeed = 0.25f;
+            snoise.damping = true;
+
+            var scol = _sakuraParticles.colorOverLifetime;
+            scol.enabled = true;
+            Gradient sGrad = new Gradient();
+            sGrad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.9f, 0.82f), new GradientAlphaKey(0f, 1f) }
+            );
+            scol.color = sGrad;
+
+            Material petalMat = MakeTransparentMat(petalTex, Color.white);
+            _sakuraParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial = petalMat;
         }
 
         private void BuildEnemyBillboard()

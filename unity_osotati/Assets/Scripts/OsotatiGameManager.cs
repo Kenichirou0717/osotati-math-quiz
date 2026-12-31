@@ -597,8 +597,8 @@ namespace Osotati
                 "ゲーム終了", new Color(0.38f, 0.12f, 0.16f, 0.92f), new Color(0.9f, 0.45f, 0.5f), 15,
                 () => Application.Quit());
 
-            RectTransform cred = MakePanel(_rootPanel, new Vector2(0.01f, 0.005f), new Vector2(0.38f, 0.042f), new Color(0.04f, 0.06f, 0.12f, 0.8f));
-            MakeText(cred, $"立ち絵 : くまの巣式 様   /   Ver.{(_updater != null ? _updater.CurrentVersion : "1.0.0")}", 13, new Color(0.85f, 0.9f, 0.95f), TextAnchor.MiddleLeft);
+            RectTransform cred = MakePanel(_rootPanel, new Vector2(0.01f, 0.005f), new Vector2(0.68f, 0.042f), new Color(0.04f, 0.06f, 0.12f, 0.82f));
+            MakeText(cred, $"本アプリは東方Projectの二次創作です。  ／  立ち絵 : くまの巣式 様  ／  Ver.{(_updater != null ? _updater.CurrentVersion : "1.0.0")}", 13, new Color(0.85f, 0.9f, 0.95f), TextAnchor.MiddleLeft);
         }
 
         // ============================================================
