@@ -24,6 +24,17 @@ namespace Osotati
         private Sprite _glossyBtnSprite;
         private Sprite _pillSprite;
 
+        // クールなライム × ネイビー統一カラーパレット
+        private static readonly Color NavyDeep    = new Color(0.05f, 0.09f, 0.19f, 0.96f);
+        private static readonly Color NavyMid     = new Color(0.09f, 0.16f, 0.30f, 0.96f);
+        private static readonly Color NavyCard    = new Color(0.12f, 0.21f, 0.38f, 0.96f);
+        private static readonly Color NavyBoard   = new Color(0.07f, 0.16f, 0.26f, 0.97f);
+        private static readonly Color LimeMain    = new Color(0.46f, 0.78f, 0.12f, 1.00f);
+        private static readonly Color LimeBright  = new Color(0.76f, 0.98f, 0.36f, 1.00f);
+        private static readonly Color LimeBorder  = new Color(0.62f, 0.92f, 0.22f, 1.00f);
+        private static readonly Color NavyBorder  = new Color(0.18f, 0.32f, 0.56f, 1.00f);
+        private static readonly Color DangerRed   = new Color(0.86f, 0.24f, 0.34f, 1.00f);
+
         // アップデート通知状態
         private RemoteVersionInfo _pendingUpdate;
         private bool _isDownloadingUpdate;
@@ -691,15 +702,15 @@ namespace Osotati
         }
 
         // ============================================================
-        // 1. タイトル画面（ぷよぷよ風ポップ＆大きめ文字）
+        // 1. タイトル画面（ライム × ネイビー クール統一）
         // ============================================================
         private void DrawTitle()
         {
-            RectTransform badge = MakePanel(_rootPanel, new Vector2(0.20f, 0.89f), new Vector2(0.80f, 0.965f), new Color(0.14f, 0.64f, 0.92f, 0.95f), new Color(0.06f, 0.25f, 0.48f), false, true, pill: true);
-            MakeText(badge, "★ 3D魔法教室 × ぽっぷな算数クイズRPG ★", 22, new Color(1f, 0.98f, 0.72f));
+            RectTransform badge = MakePanel(_rootPanel, new Vector2(0.20f, 0.89f), new Vector2(0.80f, 0.965f), NavyMid, LimeBorder, false, true, pill: true);
+            MakeText(badge, "★ 3D魔法教室 × 算数クイズRPG ★", 22, LimeBright);
 
-            RectTransform titleBoard = MakePanel(_rootPanel, new Vector2(0.11f, 0.67f), new Vector2(0.89f, 0.875f), new Color(0.10f, 0.46f, 0.34f, 0.95f), new Color(0.95f, 0.65f, 0.14f));
-            MakeText(titleBoard, "遅達学園のふしぎな算数教室", 46, new Color(1f, 0.96f, 0.58f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.38f), new Vector2(1f, 0.96f));
+            RectTransform titleBoard = MakePanel(_rootPanel, new Vector2(0.11f, 0.67f), new Vector2(0.89f, 0.875f), NavyDeep, LimeBorder);
+            MakeText(titleBoard, "遅達学園のふしぎな算数教室", 46, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.38f), new Vector2(1f, 0.96f));
             MakeText(titleBoard, "～ 妖夢先生の黒板授業 ＆ 霊夢・魔理沙の魔法クイズバトル ～", 22, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.06f), new Vector2(1f, 0.40f));
 
             MakePortrait(_rootPanel, new Vector2(0.09f, 0.28f), new Vector2(0.34f, 0.65f), "reimu", "happy");
@@ -707,17 +718,16 @@ namespace Osotati
             MakePortrait(_rootPanel, new Vector2(0.66f, 0.28f), new Vector2(0.91f, 0.65f), "marisa", "happy", true);
 
             MakeButton(_rootPanel, new Vector2(0.18f, 0.145f), new Vector2(0.56f, 0.255f),
-                "▶ 授業をはじめる！", new Color(0.14f, 0.74f, 0.40f, 1f), new Color(0.06f, 0.38f, 0.18f), 28,
+                "▶ 授業をはじめる！", LimeMain, NavyDeep, 28,
                 () => { _screen = ScreenState.Map; RenderScreen(); });
 
             MakeButton(_rootPanel, new Vector2(0.58f, 0.145f), new Vector2(0.82f, 0.255f),
-                "復習ノート", new Color(0.95f, 0.56f, 0.14f, 1f), new Color(0.55f, 0.26f, 0.04f), 24,
+                "復習ノート", NavyCard, LimeBorder, 24,
                 () => { _reviewQ = null; _reviewSelected = -1; _screen = ScreenState.Review; RenderScreen(); });
 
             MakeButton(_rootPanel, new Vector2(0.10f, 0.055f), new Vector2(0.45f, 0.125f),
                 $"じっくりモード（時間なし）：{(_relaxedMode ? "ON" : "OFF")}",
-                _relaxedMode ? new Color(0.14f, 0.68f, 0.52f, 1f) : new Color(0.24f, 0.44f, 0.78f, 1f),
-                new Color(0.08f, 0.20f, 0.42f), 18,
+                _relaxedMode ? LimeMain : NavyMid, LimeBorder, 18,
                 () =>
                 {
                     _relaxedMode = !_relaxedMode;
@@ -727,7 +737,7 @@ namespace Osotati
 
             MakeButton(_rootPanel, new Vector2(0.47f, 0.055f), new Vector2(0.70f, 0.125f),
                 $"効果音：{(_soundEnabled ? "ON" : "OFF")}",
-                new Color(0.52f, 0.32f, 0.82f, 1f), new Color(0.26f, 0.12f, 0.46f), 18,
+                NavyMid, LimeBorder, 18,
                 () =>
                 {
                     _soundEnabled = !_soundEnabled;
@@ -737,32 +747,24 @@ namespace Osotati
                 });
 
             MakeButton(_rootPanel, new Vector2(0.72f, 0.055f), new Vector2(0.90f, 0.125f),
-                "ゲーム終了", new Color(0.88f, 0.26f, 0.36f, 1f), new Color(0.48f, 0.10f, 0.16f), 18,
+                "ゲーム終了", NavyDeep, NavyBorder, 18,
                 () => Application.Quit());
 
-            RectTransform cred = MakePanel(_rootPanel, new Vector2(0.08f, 0.004f), new Vector2(0.92f, 0.048f), new Color(0.08f, 0.14f, 0.28f, 0.88f), null, false, true, pill: true);
+            RectTransform cred = MakePanel(_rootPanel, new Vector2(0.08f, 0.004f), new Vector2(0.92f, 0.048f), NavyDeep, null, false, true, pill: true);
             MakeText(cred, $"本アプリは東方Projectの二次創作です。 ／ 立ち絵 : くまの巣式 様 ／ Ver.{(_updater != null ? _updater.CurrentVersion : "1.0.0")}", 16, Color.white);
         }
 
         // ============================================================
-        // 2. 授業マップ画面
+        // 2. 授業マップ画面（ライム × ネイビー統一）
         // ============================================================
         private void DrawMap()
         {
-            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), new Color(0.14f, 0.56f, 0.88f, 0.96f), new Color(0.06f, 0.24f, 0.46f));
-            MakeText(header, "遅達学園 授業マップ ― どの授業に出る？", 28, new Color(1f, 0.98f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.81f, 1f));
-            MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← タイトル", new Color(0.95f, 0.56f, 0.14f, 1f), new Color(0.55f, 0.26f, 0.04f), 19,
+            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), NavyDeep, LimeBorder);
+            MakeText(header, "遅達学園 授業マップ ― どの授業に出る？", 28, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.81f, 1f));
+            MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← タイトル", NavyCard, LimeBorder, 19,
                 () => { _screen = ScreenState.Title; RenderScreen(); });
-            MakeButton(header, new Vector2(0.82f, 0.14f), new Vector2(0.985f, 0.86f), "復習ノート", new Color(0.14f, 0.72f, 0.44f, 1f), new Color(0.06f, 0.36f, 0.20f), 19,
+            MakeButton(header, new Vector2(0.82f, 0.14f), new Vector2(0.985f, 0.86f), "復習ノート", LimeMain, NavyDeep, 19,
                 () => { _reviewQ = null; _reviewSelected = -1; _screen = ScreenState.Review; RenderScreen(); });
-
-            Color[] cardColors =
-            {
-                new Color(0.12f, 0.62f, 0.46f, 0.95f),
-                new Color(0.86f, 0.26f, 0.42f, 0.95f),
-                new Color(0.18f, 0.50f, 0.88f, 0.95f),
-                new Color(0.56f, 0.28f, 0.82f, 0.95f),
-            };
 
             for (int i = 0; i < _stages.Count; i++)
             {
@@ -777,14 +779,15 @@ namespace Osotati
                 int stars = PlayerPrefs.GetInt($"stars_{st.Id}", 0);
                 string starStr = new string('★', stars) + new string('☆', 3 - stars);
 
-                RectTransform card = MakePanel(_rootPanel, new Vector2(xMin, yMin), new Vector2(xMax, yMax), cardColors[i % cardColors.Length], new Color(0.08f, 0.12f, 0.24f));
-                MakeText(card, $"{st.ChapterTitle}  [{st.LevelLabel}]   {starStr}", 18, new Color(1f, 0.96f, 0.58f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.76f), new Vector2(0.97f, 0.96f));
+                RectTransform card = MakePanel(_rootPanel, new Vector2(xMin, yMin), new Vector2(xMax, yMax),
+                    st.IsBoss ? NavyDeep : NavyMid, LimeBorder);
+                MakeText(card, $"{st.ChapterTitle}  [{st.LevelLabel}]   {starStr}", 18, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.76f), new Vector2(0.97f, 0.96f));
                 MakeText(card, st.Title, 26, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.50f), new Vector2(0.97f, 0.76f));
-                MakeText(card, $"{st.Subtitle}\n相手：{st.EnemyName}（HP {st.EnemyMaxHp}）", 18, new Color(0.95f, 0.98f, 1f), TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.03f, 0.26f), new Vector2(0.97f, 0.50f));
+                MakeText(card, $"{st.Subtitle}\n相手：{st.EnemyName}（HP {st.EnemyMaxHp}）", 18, new Color(0.88f, 0.94f, 1f), TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.03f, 0.26f), new Vector2(0.97f, 0.50f));
 
                 StageData captured = st;
                 MakeButton(card, new Vector2(0.56f, 0.05f), new Vector2(0.96f, 0.25f),
-                    "▶ スタート！", new Color(0.98f, 0.72f, 0.12f, 1f), new Color(0.55f, 0.32f, 0.02f), 22,
+                    "▶ スタート！", LimeMain, NavyDeep, 22,
                     () => StartStage(captured));
             }
         }
@@ -822,11 +825,11 @@ namespace Osotati
                 _sfx.PlayVoice(line.VoiceId);
             }
 
-            RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.895f), new Vector2(0.62f, 0.975f), new Color(0.14f, 0.62f, 0.44f, 0.95f), new Color(0.06f, 0.30f, 0.20f), false, true, pill: true);
-            MakeText(top, _activeStage.Title, 22, new Color(1f, 0.98f, 0.72f), TextAnchor.MiddleLeft);
+            RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.895f), new Vector2(0.62f, 0.975f), NavyDeep, LimeBorder, false, true, pill: true);
+            MakeText(top, _activeStage.Title, 22, LimeBright, TextAnchor.MiddleLeft);
 
             MakeButton(_rootPanel, new Vector2(0.79f, 0.895f), new Vector2(0.97f, 0.975f), "スキップ ≫",
-                new Color(0.95f, 0.52f, 0.14f, 1f), new Color(0.55f, 0.24f, 0.04f), 20, FinishStory);
+                NavyCard, LimeBorder, 20, FinishStory);
 
             if (!string.IsNullOrEmpty(line.CenterChar))
             {
@@ -840,18 +843,15 @@ namespace Osotati
                     MakePortrait(_rootPanel, new Vector2(0.62f, 0.35f), new Vector2(0.92f, 0.88f), line.RightChar, line.RightExp, true);
             }
 
-            RectTransform box = MakePanel(_rootPanel, new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.34f), new Color(0.12f, 0.24f, 0.48f, 0.96f), new Color(0.06f, 0.12f, 0.28f));
-            Color nameBg = line.Speaker == "youmu" ? new Color(0.12f, 0.68f, 0.52f, 1f)
-                         : line.Speaker == "reimu" ? new Color(0.90f, 0.24f, 0.36f, 1f)
-                         : line.Speaker == "marisa" ? new Color(0.95f, 0.68f, 0.10f, 1f)
-                         : new Color(0.42f, 0.48f, 0.62f, 1f);
-            RectTransform nameTag = MakePanel(box, new Vector2(0.02f, 0.72f), new Vector2(0.28f, 0.95f), nameBg, new Color(0.08f, 0.12f, 0.22f), false, true, pill: true);
+            RectTransform box = MakePanel(_rootPanel, new Vector2(0.03f, 0.025f), new Vector2(0.97f, 0.34f), NavyDeep, LimeBorder);
+            Color nameBg = line.Speaker == "youmu" ? LimeMain : NavyCard;
+            RectTransform nameTag = MakePanel(box, new Vector2(0.02f, 0.72f), new Vector2(0.28f, 0.95f), nameBg, LimeBorder, false, true, pill: true);
             MakeText(nameTag, line.SpeakerName, 22, Color.white);
 
             MakeText(box, line.Text, 26, Color.white, TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.02f, 0.24f), new Vector2(0.98f, 0.71f));
 
             MakeButton(box, new Vector2(0.72f, 0.05f), new Vector2(0.97f, 0.28f),
-                $"つぎへ ({_storyIndex + 1}/{lines.Length}) ▶", new Color(0.14f, 0.74f, 0.42f, 1f), new Color(0.06f, 0.38f, 0.20f), 20,
+                $"つぎへ ({_storyIndex + 1}/{lines.Length}) ▶", LimeMain, NavyDeep, 20,
                 () => { _storyIndex++; RenderScreen(); });
         }
 
@@ -887,15 +887,15 @@ namespace Osotati
                 _sfx.PlayVoiceSequence(slide.YoumuVoiceId, slide.StudentVoiceId);
             }
 
-            RectTransform top = MakePanel(_rootPanel, new Vector2(0.02f, 0.895f), new Vector2(0.69f, 0.975f), new Color(0.14f, 0.60f, 0.88f, 0.96f), new Color(0.06f, 0.26f, 0.48f), false, true, pill: true);
-            MakeText(top, $"黒板授業（{_lectureIndex + 1}/{_activeStage.Lecture.Length}）：{slide.Heading}", 21, new Color(1f, 0.98f, 0.72f), TextAnchor.MiddleLeft);
+            RectTransform top = MakePanel(_rootPanel, new Vector2(0.02f, 0.895f), new Vector2(0.69f, 0.975f), NavyDeep, LimeBorder, false, true, pill: true);
+            MakeText(top, $"黒板授業（{_lectureIndex + 1}/{_activeStage.Lecture.Length}）：{slide.Heading}", 21, LimeBright, TextAnchor.MiddleLeft);
 
             MakeButton(_rootPanel, new Vector2(0.71f, 0.895f), new Vector2(0.98f, 0.975f), "とばしてバトルへ ≫",
-                new Color(0.95f, 0.52f, 0.14f, 1f), new Color(0.55f, 0.24f, 0.04f), 19, StartBattle);
+                NavyCard, LimeBorder, 19, StartBattle);
 
-            // 黒板パネル（上：ポイント文字 ／ 下：大きな黒板図解イラスト！）
-            RectTransform board = MakePanel(_rootPanel, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.885f), new Color(0.08f, 0.34f, 0.24f, 0.96f), new Color(0.78f, 0.46f, 0.14f));
-            MakeText(board, $"■ {slide.BoardTitle}", 24, new Color(1f, 0.94f, 0.52f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.85f), new Vector2(0.98f, 0.98f));
+            // 黒板パネル（ネイビー×ライム統一）
+            RectTransform board = MakePanel(_rootPanel, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.885f), NavyBoard, LimeBorder);
+            MakeText(board, $"■ {slide.BoardTitle}", 24, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.85f), new Vector2(0.98f, 0.98f));
 
             string pointsStr = "";
             for (int i = 0; i < slide.BoardPoints.Length; i++)
@@ -911,36 +911,34 @@ namespace Osotati
                 MakeMathDisplay(board, pointsStr.TrimEnd(), 22, Color.white, TextAnchor.UpperLeft, new Vector2(0.02f, 0.40f), new Vector2(0.98f, 0.84f));
                 if (!string.IsNullOrEmpty(slide.ExampleProblem))
                 {
-                    RectTransform ex = MakePanel(board, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.39f), new Color(0.10f, 0.24f, 0.42f, 0.94f), new Color(0.45f, 0.92f, 0.80f));
+                    RectTransform ex = MakePanel(board, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.39f), NavyMid, LimeBorder);
                     string exText = $"{slide.ExampleProblem}\n→ {string.Join(" ／ ", slide.ExampleSteps)}\n★ 答え：{slide.ExampleAnswer}";
-                    MakeMathDisplay(ex, exText, 20, new Color(1f, 0.98f, 0.82f), TextAnchor.MiddleLeft);
+                    MakeMathDisplay(ex, exText, 20, LimeBright, TextAnchor.MiddleLeft);
                 }
             }
 
-            // 先生＆生徒の掛け合い枠（文字20px！）
-            RectTransform yBox = MakePanel(_rootPanel, new Vector2(0.03f, 0.13f), new Vector2(0.49f, 0.35f), new Color(0.10f, 0.52f, 0.46f, 0.96f), new Color(0.04f, 0.24f, 0.22f));
+            RectTransform yBox = MakePanel(_rootPanel, new Vector2(0.03f, 0.13f), new Vector2(0.49f, 0.35f), NavyMid, LimeBorder);
             MakePortrait(yBox, new Vector2(0.02f, 0.06f), new Vector2(0.24f, 0.94f), "youmu", slide.YoumuExp);
             MakeText(yBox, $"【妖夢先生】\n{slide.YoumuText}", 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.25f, 0.04f), new Vector2(0.98f, 0.96f));
 
-            Color stBg = slide.StudentChar == "reimu" ? new Color(0.84f, 0.24f, 0.38f, 0.96f) : new Color(0.88f, 0.60f, 0.10f, 0.96f);
-            RectTransform sBox = MakePanel(_rootPanel, new Vector2(0.51f, 0.13f), new Vector2(0.97f, 0.35f), stBg, new Color(0.38f, 0.14f, 0.12f));
+            RectTransform sBox = MakePanel(_rootPanel, new Vector2(0.51f, 0.13f), new Vector2(0.97f, 0.35f), NavyCard, LimeBorder);
             string sName = slide.StudentChar == "reimu" ? "霊夢" : "魔理沙";
             MakeText(sBox, $"【{sName}】\n{slide.StudentText}", 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.04f), new Vector2(0.75f, 0.96f));
             MakePortrait(sBox, new Vector2(0.76f, 0.06f), new Vector2(0.98f, 0.94f), slide.StudentChar, slide.StudentExp, true);
 
             MakeButton(_rootPanel, new Vector2(0.03f, 0.02f), new Vector2(0.28f, 0.11f), "← 前の説明へ",
-                new Color(0.26f, 0.42f, 0.72f, 1f), new Color(0.10f, 0.20f, 0.40f), 20,
+                NavyMid, LimeBorder, 20,
                 () => { _lectureIndex--; RenderScreen(); }, _lectureIndex > 0);
 
             if (isLast)
             {
                 MakeButton(_rootPanel, new Vector2(0.56f, 0.02f), new Vector2(0.97f, 0.11f), "⚔ わかった！クイズバトルへ！",
-                    new Color(0.14f, 0.76f, 0.42f, 1f), new Color(0.06f, 0.40f, 0.20f), 23, StartBattle);
+                    LimeMain, NavyDeep, 23, StartBattle);
             }
             else
             {
                 MakeButton(_rootPanel, new Vector2(0.64f, 0.02f), new Vector2(0.97f, 0.11f), "次のポイントへ ▶",
-                    new Color(0.14f, 0.72f, 0.48f, 1f), new Color(0.06f, 0.36f, 0.24f), 22,
+                    LimeMain, NavyDeep, 22,
                     () => { _lectureIndex++; RenderScreen(); });
             }
         }
@@ -994,26 +992,24 @@ namespace Osotati
 
         private void DrawBattle()
         {
-            // 上部ヘッダー
-            RectTransform top = MakePanel(_rootPanel, new Vector2(0.01f, 0.885f), new Vector2(0.99f, 0.992f), new Color(0.14f, 0.42f, 0.78f, 0.95f), new Color(0.06f, 0.20f, 0.42f));
-            MakeButton(top, new Vector2(0.015f, 0.14f), new Vector2(0.12f, 0.86f), "戻る", new Color(0.92f, 0.46f, 0.16f, 1f), new Color(0.50f, 0.20f, 0.04f), 19,
+            // 上部ヘッダー（ライム × ネイビー統一）
+            RectTransform top = MakePanel(_rootPanel, new Vector2(0.01f, 0.885f), new Vector2(0.99f, 0.992f), NavyDeep, LimeBorder);
+            MakeButton(top, new Vector2(0.015f, 0.14f), new Vector2(0.12f, 0.86f), "戻る", NavyCard, LimeBorder, 19,
                 () => { _sfx.StopVoice(); _screen = ScreenState.Map; RenderScreen(); });
 
-            MakeText(top, $"{_activeStage.EnemyName}   [攻撃まであと {_enemyCountdown} 回]", 21, new Color(1f, 0.96f, 0.60f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.135f, 0.50f), new Vector2(0.73f, 0.96f));
+            MakeText(top, $"{_activeStage.EnemyName}   [攻撃まであと {_enemyCountdown} 回]", 21, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.135f, 0.50f), new Vector2(0.71f, 0.96f));
 
-            RectTransform eBarBg = MakePanel(top, new Vector2(0.135f, 0.10f), new Vector2(0.71f, 0.50f), new Color(0.16f, 0.18f, 0.28f, 1f), null, false, true, pill: true);
-            MakePanel(eBarBg, Vector2.zero, new Vector2(Mathf.Clamp01((float)_enemyHp / _activeStage.EnemyMaxHp), 1f), new Color(0.96f, 0.28f, 0.40f, 1f), null, false, true, pill: true);
+            RectTransform eBarBg = MakePanel(top, new Vector2(0.135f, 0.10f), new Vector2(0.70f, 0.50f), NavyMid, null, false, true, pill: true);
+            MakePanel(eBarBg, Vector2.zero, new Vector2(Mathf.Clamp01((float)_enemyHp / _activeStage.EnemyMaxHp), 1f), DangerRed, null, false, true, pill: true);
             MakeText(eBarBg, $"HP {_enemyHp} / {_activeStage.EnemyMaxHp}", 18, Color.white);
 
-            // 連続正解数バッジ
-            RectTransform chainBox = MakePanel(top, new Vector2(0.72f, 0.12f), new Vector2(0.985f, 0.88f), new Color(0.96f, 0.56f, 0.10f, 1f), new Color(0.55f, 0.24f, 0.02f), false, true, pill: true);
-            MakeText(chainBox, $"★ {_chain}問連続正解！", 22, new Color(1f, 0.98f, 0.72f));
+            RectTransform chainBox = MakePanel(top, new Vector2(0.72f, 0.12f), new Vector2(0.985f, 0.88f), LimeMain, NavyDeep, false, true, pill: true);
+            MakeText(chainBox, $"★ {_chain}問連続正解！", 22, Color.white);
 
-            // バトルログ（大きく見やすく！）
-            RectTransform logBox = MakePanel(_rootPanel, new Vector2(0.05f, 0.495f), new Vector2(0.95f, 0.565f), new Color(0.10f, 0.24f, 0.48f, 0.94f), new Color(0.06f, 0.12f, 0.26f), false, true, pill: true);
+            RectTransform logBox = MakePanel(_rootPanel, new Vector2(0.05f, 0.495f), new Vector2(0.95f, 0.565f), NavyDeep, LimeBorder, false, true, pill: true);
             MakeText(logBox, _battleLog, 20, Color.white);
 
-            // 中央エリア：ぷよぷよ風カラフル魔法パネル
+            // 中央エリア：クールなライム×ネイビー魔法パネル
             if (!_inQuestion && !_showingFeedback)
             {
                 for (int i = 0; i < _panels.Count; i++)
@@ -1021,15 +1017,12 @@ namespace Osotati
                     var p = _panels[i];
                     float x0 = 0.04f + i * 0.31f;
                     float x1 = x0 + 0.295f;
-                    Color pBg = p.color == PanelColor.Yellow ? new Color(0.95f, 0.70f, 0.10f, 1f)
-                              : p.color == PanelColor.Red ? new Color(0.92f, 0.26f, 0.38f, 1f)
-                              : p.color == PanelColor.Blue ? new Color(0.18f, 0.56f, 0.94f, 1f)
-                              : new Color(0.68f, 0.28f, 0.92f, 1f);
-                    Color pBorder = new Color(0.12f, 0.14f, 0.24f);
-                    string bonus = p.color == PanelColor.Yellow ? "きいろ（魔理沙 1.5倍）"
-                                 : p.color == PanelColor.Red ? "あか（霊夢 1.5倍）"
-                                 : p.color == PanelColor.Blue ? "あお（2人 1.25倍）"
-                                 : "にじ色（2人攻撃＋連続2UP！）";
+                    Color pBg = p.color == PanelColor.Multi ? LimeMain : NavyMid;
+                    Color pBorder = p.color == PanelColor.Multi ? Color.white : LimeBorder;
+                    string bonus = p.color == PanelColor.Yellow ? "魔理沙とくい（1.5倍）"
+                                 : p.color == PanelColor.Red ? "霊夢とくい（1.5倍）"
+                                 : p.color == PanelColor.Blue ? "バランス（2人 1.25倍）"
+                                 : "★ スペシャル（2人攻撃＋2UP！）";
                     string stars = new string('★', p.q.Difficulty) + new string('☆', 3 - p.q.Difficulty);
                     var captured = p;
                     MakeButton(_rootPanel, new Vector2(x0, 0.215f), new Vector2(x1, 0.48f),
@@ -1039,18 +1032,18 @@ namespace Osotati
             }
             else if (_inQuestion && _currentQ != null)
             {
-                RectTransform qBox = MakePanel(_rootPanel, new Vector2(0.04f, 0.21f), new Vector2(0.96f, 0.87f), new Color(0.14f, 0.34f, 0.64f, 0.97f), new Color(0.06f, 0.16f, 0.36f), true);
+                RectTransform qBox = MakePanel(_rootPanel, new Vector2(0.04f, 0.21f), new Vector2(0.96f, 0.87f), NavyDeep, LimeBorder, true);
 
-                MakeText(qBox, $"【{_currentQ.Category}】", 22, new Color(1f, 0.96f, 0.60f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.87f), new Vector2(0.48f, 0.98f));
+                MakeText(qBox, $"【{_currentQ.Category}】", 22, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.87f), new Vector2(0.48f, 0.98f));
 
                 if (_relaxedMode)
                 {
-                    MakeText(qBox, "じっくりモード（時間なし）", 19, new Color(0.75f, 1f, 0.85f), TextAnchor.MiddleRight, FontStyle.Bold, new Vector2(0.50f, 0.87f), new Vector2(0.98f, 0.98f));
+                    MakeText(qBox, "じっくりモード（時間なし）", 19, LimeBright, TextAnchor.MiddleRight, FontStyle.Bold, new Vector2(0.50f, 0.87f), new Vector2(0.98f, 0.98f));
                 }
                 else
                 {
-                    RectTransform tBg = MakePanel(qBox, new Vector2(0.54f, 0.895f), new Vector2(0.86f, 0.96f), new Color(0.12f, 0.16f, 0.28f, 1f), null, false, true, pill: true);
-                    RectTransform tFill = MakePanel(tBg, Vector2.zero, Vector2.one, new Color(0.24f, 0.88f, 0.96f, 1f), null, false, true, pill: true);
+                    RectTransform tBg = MakePanel(qBox, new Vector2(0.54f, 0.895f), new Vector2(0.86f, 0.96f), NavyMid, null, false, true, pill: true);
+                    RectTransform tFill = MakePanel(tBg, Vector2.zero, Vector2.one, LimeMain, null, false, true, pill: true);
                     _timerFill = tFill.GetComponent<Image>();
                     _timerFill.type = Image.Type.Filled;
                     _timerFill.fillMethod = Image.FillMethod.Horizontal;
@@ -1058,32 +1051,22 @@ namespace Osotati
                     _timerText = MakeText(qBox, $"{Mathf.CeilToInt(_timeLeft)}秒", 21, Color.white, TextAnchor.MiddleRight, FontStyle.Bold, new Vector2(0.86f, 0.87f), new Vector2(0.98f, 0.98f));
                 }
 
-                // 問題文（黒板カード・28px＋2段分数）
-                RectTransform pCard = MakePanel(qBox, new Vector2(0.025f, 0.50f), new Vector2(0.975f, 0.86f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+                RectTransform pCard = MakePanel(qBox, new Vector2(0.025f, 0.50f), new Vector2(0.975f, 0.86f), NavyBoard, LimeBorder);
                 MakeMathDisplay(pCard, _currentQ.Prompt, 28, Color.white, TextAnchor.MiddleCenter);
 
-                // ヒント行
                 if (_showHint)
                 {
-                    RectTransform hCard = MakePanel(qBox, new Vector2(0.025f, 0.39f), new Vector2(0.975f, 0.485f), new Color(0.92f, 0.62f, 0.10f, 0.98f), new Color(0.50f, 0.26f, 0.02f), false, true, pill: true);
-                    MakeMathDisplay(hCard, $"💡 妖夢先生のヒント：{_currentQ.Hint}", 19, Color.white, TextAnchor.MiddleCenter);
+                    RectTransform hCard = MakePanel(qBox, new Vector2(0.025f, 0.39f), new Vector2(0.975f, 0.485f), NavyCard, LimeBorder, false, true, pill: true);
+                    MakeMathDisplay(hCard, $"💡 妖夢先生のヒント：{_currentQ.Hint}", 19, LimeBright, TextAnchor.MiddleCenter);
                 }
                 else
                 {
                     MakeButton(qBox, new Vector2(0.62f, 0.395f), new Vector2(0.975f, 0.485f), "💡 妖夢先生のヒントを見る",
-                        new Color(0.94f, 0.62f, 0.10f, 1f), new Color(0.50f, 0.26f, 0.02f), 18,
+                        NavyCard, LimeBorder, 18,
                         () => { _showHint = true; RenderScreen(); });
                 }
 
-                // 4択ボタン（ぷよぷよ4色！＆大きめ26px！）
                 string[] abcd = { "A", "B", "C", "D" };
-                Color[] btnCols =
-                {
-                    new Color(0.90f, 0.28f, 0.40f, 1f),
-                    new Color(0.18f, 0.56f, 0.94f, 1f),
-                    new Color(0.16f, 0.72f, 0.42f, 1f),
-                    new Color(0.66f, 0.30f, 0.88f, 1f),
-                };
                 for (int i = 0; i < 4; i++)
                 {
                     int idx = i;
@@ -1094,33 +1077,33 @@ namespace Osotati
                     float cy1 = (i < 2) ? 0.37f : 0.19f;
                     MakeButton(qBox, new Vector2(cx0, cy0), new Vector2(cx1, cy1),
                         $"{abcd[idx]}.  {_currentQ.Choices[idx]}",
-                        btnCols[i], new Color(0.08f, 0.12f, 0.24f), 26,
+                        NavyCard, LimeBorder, 26,
                         () => SubmitAnswer(idx), !elim, renderFractions: true);
                 }
             }
             else if (_showingFeedback && !_showingExplanation && _currentQ != null)
             {
-                RectTransform fb = MakePanel(_rootPanel, new Vector2(0.14f, 0.215f), new Vector2(0.86f, 0.485f), new Color(0.12f, 0.56f, 0.40f, 0.97f), new Color(0.06f, 0.28f, 0.20f), true);
-                MakeText(fb, _lastCorrect ? "★ 正解！すごいぞー！ ★" : "おしい！", 30, new Color(1f, 0.96f, 0.52f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.62f), new Vector2(1f, 0.96f));
+                RectTransform fb = MakePanel(_rootPanel, new Vector2(0.14f, 0.215f), new Vector2(0.86f, 0.485f), NavyDeep, LimeBorder, true);
+                MakeText(fb, _lastCorrect ? "★ 正解！すごいぞー！ ★" : "おしい！", 30, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.62f), new Vector2(1f, 0.96f));
                 MakeMathDisplay(fb, $"答え：{_currentQ.Choices[_currentQ.AnswerIndex]}", 24, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 0.34f), new Vector2(1f, 0.62f));
 
                 MakeButton(fb, new Vector2(0.05f, 0.07f), new Vector2(0.48f, 0.32f), "妖夢先生の説明を見る",
-                    new Color(0.18f, 0.54f, 0.92f, 1f), new Color(0.08f, 0.26f, 0.48f), 20,
+                    NavyCard, LimeBorder, 20,
                     () => { _showingExplanation = true; RenderScreen(); });
                 MakeButton(fb, new Vector2(0.52f, 0.07f), new Vector2(0.95f, 0.32f), "次のパネルへ進む ▶",
-                    new Color(0.96f, 0.62f, 0.12f, 1f), new Color(0.52f, 0.26f, 0.04f), 21, NextTurn);
+                    LimeMain, NavyDeep, 21, NextTurn);
             }
 
             // 下部パーティHP ＆ 3人の必殺ワザカード
-            RectTransform bot = MakePanel(_rootPanel, new Vector2(0.02f, 0.01f), new Vector2(0.98f, 0.20f), new Color(0.12f, 0.24f, 0.48f, 0.95f), new Color(0.06f, 0.12f, 0.26f));
-            RectTransform hpBg = MakePanel(bot, new Vector2(0.02f, 0.72f), new Vector2(0.98f, 0.94f), new Color(0.14f, 0.18f, 0.30f, 1f), null, false, true, pill: true);
+            RectTransform bot = MakePanel(_rootPanel, new Vector2(0.02f, 0.01f), new Vector2(0.98f, 0.20f), NavyDeep, LimeBorder);
+            RectTransform hpBg = MakePanel(bot, new Vector2(0.02f, 0.72f), new Vector2(0.98f, 0.94f), NavyMid, null, false, true, pill: true);
             MakePanel(hpBg, Vector2.zero, new Vector2(Mathf.Clamp01((float)_partyHp / MaxPartyHp), 1f),
-                _partyHp > 400 ? new Color(0.16f, 0.78f, 0.46f, 1f) : new Color(0.94f, 0.26f, 0.38f, 1f), null, false, true, pill: true);
+                _partyHp > 400 ? LimeMain : DangerRed, null, false, true, pill: true);
             MakeText(hpBg, $"♥ みんなのHP {_partyHp} / {MaxPartyHp}   （正解 {_correctCount} / {_totalAnswered} 問）", 18, Color.white);
 
-            MakeSkillCard(bot, new Vector2(0.015f, 0.06f), new Vector2(0.33f, 0.68f), "reimu", "霊夢ワザ", "2択消去＋回復", _reimuCharge, 2, new Color(0.90f, 0.26f, 0.38f, 1f), UseReimuSkill);
-            MakeSkillCard(bot, new Vector2(0.342f, 0.06f), new Vector2(0.658f, 0.68f), "marisa", "魔理沙ワザ", "260ダメ＋ヒント", _marisaCharge, 3, new Color(0.94f, 0.66f, 0.10f, 1f), UseMarisaSkill);
-            MakeSkillCard(bot, new Vector2(0.67f, 0.06f), new Vector2(0.985f, 0.68f), "youmu", "妖夢先生", "にじ色／時間回復", _youmuCharge, 2, new Color(0.14f, 0.70f, 0.56f, 1f), UseYoumuSkill);
+            MakeSkillCard(bot, new Vector2(0.015f, 0.06f), new Vector2(0.33f, 0.68f), "reimu", "霊夢ワザ", "2択消去＋回復", _reimuCharge, 2, LimeMain, UseReimuSkill);
+            MakeSkillCard(bot, new Vector2(0.342f, 0.06f), new Vector2(0.658f, 0.68f), "marisa", "魔理沙ワザ", "260ダメ＋ヒント", _marisaCharge, 3, LimeMain, UseMarisaSkill);
+            MakeSkillCard(bot, new Vector2(0.67f, 0.06f), new Vector2(0.985f, 0.68f), "youmu", "妖夢先生", "にじ色／時間回復", _youmuCharge, 2, LimeMain, UseYoumuSkill);
 
             if (_showingExplanation && _currentQ != null)
             {
@@ -1366,37 +1349,37 @@ namespace Osotati
             }
 
             RectTransform dim = MakePanel(_rootPanel, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.72f), null, true, rounded: false);
-            RectTransform modal = MakePanel(dim, new Vector2(0.08f, 0.05f), new Vector2(0.92f, 0.95f), new Color(0.14f, 0.34f, 0.64f, 0.98f), new Color(0.06f, 0.16f, 0.36f));
+            RectTransform modal = MakePanel(dim, new Vector2(0.08f, 0.05f), new Vector2(0.92f, 0.95f), NavyDeep, LimeBorder);
 
-            RectTransform hdr = MakePanel(modal, new Vector2(0.02f, 0.87f), new Vector2(0.98f, 0.98f), isCorrect ? new Color(0.14f, 0.72f, 0.44f, 1f) : new Color(0.90f, 0.26f, 0.38f, 1f), null, false, true, pill: true);
+            RectTransform hdr = MakePanel(modal, new Vector2(0.02f, 0.87f), new Vector2(0.98f, 0.98f), isCorrect ? LimeMain : DangerRed, null, false, true, pill: true);
             MakeText(hdr, isCorrect ? "★ 正解！黒板でふりかえろう！" : "おしい！黒板で解き方を確認しよう！", 26, Color.white);
 
             MakeMathDisplay(modal, q.Prompt, 22, Color.white, TextAnchor.MiddleLeft, new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.86f));
 
             string ansInfo = $"正解：{q.Choices[q.AnswerIndex]}    ／    選んだ答え：{(selected >= 0 ? q.Choices[selected] : "時間切れ")}";
-            RectTransform ansBox = MakePanel(modal, new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.695f), new Color(0.94f, 0.64f, 0.12f, 0.96f), null, false, true, pill: true);
-            MakeMathDisplay(ansBox, ansInfo, 21, Color.white, TextAnchor.MiddleCenter);
+            RectTransform ansBox = MakePanel(modal, new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.695f), NavyCard, LimeBorder, false, true, pill: true);
+            MakeMathDisplay(ansBox, ansInfo, 21, LimeBright, TextAnchor.MiddleCenter);
 
             if (!string.IsNullOrEmpty(q.DiagramArt))
             {
-                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.50f, 0.585f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.50f, 0.585f), NavyBoard, LimeBorder);
                 MakeMathDisplay(stepBox, "【黒板メモ：途中の式】\n" + string.Join("\n", q.ExplanationSteps), 19, Color.white, TextAnchor.UpperLeft);
 
-                RectTransform diagBox = MakePanel(modal, new Vector2(0.515f, 0.29f), new Vector2(0.97f, 0.585f), new Color(0.06f, 0.22f, 0.16f, 0.98f), new Color(0.95f, 0.72f, 0.20f));
+                RectTransform diagBox = MakePanel(modal, new Vector2(0.515f, 0.29f), new Vector2(0.97f, 0.585f), NavyBoard, LimeBorder);
                 MakeDiagramImage(diagBox, new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.97f), q.DiagramArt);
             }
             else
             {
-                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.97f, 0.585f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.97f, 0.585f), NavyBoard, LimeBorder);
                 MakeMathDisplay(stepBox, "【黒板メモ：途中の式と考え方】\n" + string.Join("\n", q.ExplanationSteps), 21, Color.white, TextAnchor.UpperLeft);
             }
 
-            RectTransform yBox = MakePanel(modal, new Vector2(0.03f, 0.13f), new Vector2(0.97f, 0.275f), new Color(0.10f, 0.56f, 0.48f, 0.98f), new Color(0.04f, 0.26f, 0.22f));
+            RectTransform yBox = MakePanel(modal, new Vector2(0.03f, 0.13f), new Vector2(0.97f, 0.275f), NavyMid, LimeBorder);
             MakePortrait(yBox, new Vector2(0.01f, 0.05f), new Vector2(0.14f, 0.95f), "youmu", isCorrect ? "happy" : "normal");
             MakeText(yBox, $"【妖夢先生のワンポイント】\n{q.YoumuComment}", 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.16f, 0.04f), new Vector2(0.98f, 0.96f));
 
             MakeButton(modal, new Vector2(0.62f, 0.02f), new Vector2(0.97f, 0.115f), btnLabel,
-                new Color(0.14f, 0.74f, 0.42f, 1f), new Color(0.06f, 0.38f, 0.20f), 22, () => { _sfx.StopVoice(); onContinue(); });
+                LimeMain, NavyDeep, 22, () => { _sfx.StopVoice(); onContinue(); });
         }
 
         // ============================================================
@@ -1410,19 +1393,19 @@ namespace Osotati
                 ShowScreenFlash(new Color(1f, 0.95f, 0.55f, 0.32f), 0.45f);
             }
 
-            RectTransform card = MakePanel(_rootPanel, new Vector2(0.11f, 0.06f), new Vector2(0.89f, 0.94f), new Color(0.14f, 0.36f, 0.68f, 0.92f), new Color(1f, 0.85f, 0.25f));
+            RectTransform card = MakePanel(_rootPanel, new Vector2(0.11f, 0.06f), new Vector2(0.89f, 0.94f), NavyDeep, LimeBorder);
             RectTransform banner = MakePanel(card, new Vector2(0.06f, 0.79f), new Vector2(0.94f, 0.96f),
-                _lastWon ? new Color(0.96f, 0.62f, 0.10f, 1f) : new Color(0.65f, 0.22f, 0.30f, 1f), null, false, true, pill: true);
-            MakeText(banner, _lastWon ? "🎉 ★ ステージクリア！おめでとう！ ★ 🎉" : "おしくもまけてしまった…", 36, new Color(1f, 0.98f, 0.72f));
+                _lastWon ? LimeMain : DangerRed, null, false, true, pill: true);
+            MakeText(banner, _lastWon ? "🎉 ★ ステージクリア！おめでとう！ ★ 🎉" : "おしくもまけてしまった…", 36, Color.white);
 
             string stars = new string('★', _lastStars) + new string('☆', 3 - _lastStars);
-            MakeText(card, stars, 54, new Color(1f, 0.90f, 0.18f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.64f), new Vector2(1f, 0.79f));
+            MakeText(card, stars, 54, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.64f), new Vector2(1f, 0.79f));
 
             int acc = _totalAnswered > 0 ? Mathf.RoundToInt(100f * _correctCount / _totalAnswered) : 0;
-            RectTransform stat = MakePanel(card, new Vector2(0.05f, 0.46f), new Vector2(0.95f, 0.63f), new Color(0.14f, 0.66f, 0.88f, 0.96f), null, false, true, pill: true);
+            RectTransform stat = MakePanel(card, new Vector2(0.05f, 0.46f), new Vector2(0.95f, 0.63f), NavyCard, LimeBorder, false, true, pill: true);
             MakeText(stat, $"正解率：{acc}% ({_correctCount}/{_totalAnswered}問)   ／   最大：{_maxChain}問連続正解！   ／   残りHP：{_partyHp}", 22, Color.white);
 
-            RectTransform yBox = MakePanel(card, new Vector2(0.05f, 0.23f), new Vector2(0.95f, 0.44f), new Color(0.10f, 0.56f, 0.46f, 0.96f), new Color(0.04f, 0.26f, 0.22f));
+            RectTransform yBox = MakePanel(card, new Vector2(0.05f, 0.23f), new Vector2(0.95f, 0.44f), NavyMid, LimeBorder);
             MakePortrait(yBox, new Vector2(0.02f, 0.06f), new Vector2(0.20f, 0.94f), "youmu", _lastWon ? "happy" : "troubled");
             string msg = _lastWon
                 ? "はなまる満点の大かつやくでした！次の授業もこの調子でがんばろう！"
@@ -1430,10 +1413,10 @@ namespace Osotati
             MakeText(yBox, $"【妖夢先生】\n{msg}", 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.22f, 0.04f), new Vector2(0.98f, 0.96f));
 
             MakeButton(card, new Vector2(0.05f, 0.05f), new Vector2(0.48f, 0.19f), "マップへ戻る",
-                new Color(0.14f, 0.74f, 0.42f, 1f), new Color(0.06f, 0.38f, 0.20f), 23,
+                LimeMain, NavyDeep, 23,
                 () => { _screen = ScreenState.Map; RenderScreen(); });
             MakeButton(card, new Vector2(0.52f, 0.05f), new Vector2(0.95f, 0.19f), "もう一度チャレンジ！",
-                new Color(0.95f, 0.56f, 0.14f, 1f), new Color(0.52f, 0.24f, 0.04f), 23, StartBattle);
+                NavyCard, LimeBorder, 23, StartBattle);
         }
 
         // ============================================================
@@ -1441,9 +1424,9 @@ namespace Osotati
         // ============================================================
         private void DrawReview()
         {
-            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), new Color(0.14f, 0.56f, 0.88f, 0.96f), new Color(0.06f, 0.24f, 0.46f));
-            MakeText(header, "妖夢先生の 復習ノート（間違えた問題を解き直そう！）", 26, new Color(1f, 0.98f, 0.72f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.98f, 1f));
-            MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← 戻る", new Color(0.95f, 0.56f, 0.14f, 1f), new Color(0.55f, 0.26f, 0.04f), 19,
+            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), NavyDeep, LimeBorder);
+            MakeText(header, "妖夢先生の 復習ノート（間違えた問題を解き直そう！）", 26, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.98f, 1f));
+            MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← 戻る", NavyCard, LimeBorder, 19,
                 () => { _screen = ScreenState.Map; RenderScreen(); });
 
             List<MathQuestionData> list = new List<MathQuestionData>();
@@ -1461,16 +1444,10 @@ namespace Osotati
                 }
             }
 
-            RectTransform info = MakePanel(_rootPanel, new Vector2(0.04f, 0.79f), new Vector2(0.96f, 0.865f), new Color(0.14f, 0.68f, 0.46f, 0.96f), null, false, true, pill: true);
-            MakeText(info, "解き直したい問題を選んでね！（間違えた問題が優先して出るよ）", 20, Color.white);
+            RectTransform info = MakePanel(_rootPanel, new Vector2(0.04f, 0.79f), new Vector2(0.96f, 0.865f), NavyMid, LimeBorder, false, true, pill: true);
+            MakeText(info, "解き直したい問題を選んでね！（間違えた問題が優先して出るよ）", 20, LimeBright);
 
             int showCount = Mathf.Min(6, list.Count);
-            Color[] revCols =
-            {
-                new Color(0.18f, 0.54f, 0.90f, 0.96f),
-                new Color(0.62f, 0.30f, 0.84f, 0.96f),
-                new Color(0.14f, 0.64f, 0.50f, 0.96f),
-            };
             for (int i = 0; i < showCount; i++)
             {
                 MathQuestionData q = list[i];
@@ -1482,24 +1459,17 @@ namespace Osotati
                 float y0 = y1 - 0.21f;
                 MathQuestionData captured = q;
                 MakeButton(_rootPanel, new Vector2(x0, y0), new Vector2(x1, y1),
-                    $"【{q.Category}】\n{q.Prompt}", revCols[i % revCols.Length], new Color(0.08f, 0.14f, 0.26f), 19,
+                    $"【{q.Category}】\n{q.Prompt}", NavyMid, LimeBorder, 19,
                     () => { _reviewQ = captured; _reviewSelected = -1; RenderScreen(); });
             }
 
             if (_reviewQ != null && _reviewSelected < 0)
             {
                 RectTransform dim = MakePanel(_rootPanel, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.72f), null, true, rounded: false);
-                RectTransform box = MakePanel(dim, new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.86f), new Color(0.14f, 0.36f, 0.68f, 0.98f), new Color(0.06f, 0.16f, 0.36f));
+                RectTransform box = MakePanel(dim, new Vector2(0.12f, 0.14f), new Vector2(0.88f, 0.86f), NavyDeep, LimeBorder);
                 MakeMathDisplay(box, $"【復習：{_reviewQ.Category}】\n\n{_reviewQ.Prompt}", 25, Color.white, TextAnchor.MiddleCenter, new Vector2(0.04f, 0.50f), new Vector2(0.96f, 0.94f));
 
                 string[] abcd = { "A", "B", "C", "D" };
-                Color[] btnCols =
-                {
-                    new Color(0.90f, 0.28f, 0.40f, 1f),
-                    new Color(0.18f, 0.56f, 0.94f, 1f),
-                    new Color(0.16f, 0.72f, 0.42f, 1f),
-                    new Color(0.66f, 0.30f, 0.88f, 1f),
-                };
                 for (int i = 0; i < 4; i++)
                 {
                     int idx = i;
@@ -1508,7 +1478,7 @@ namespace Osotati
                     float cy0 = (i < 2) ? 0.27f : 0.06f;
                     float cy1 = (i < 2) ? 0.44f : 0.23f;
                     MakeButton(box, new Vector2(cx0, cy0), new Vector2(cx1, cy1),
-                        $"{abcd[idx]}.  {_reviewQ.Choices[idx]}", btnCols[i], new Color(0.08f, 0.12f, 0.24f), 24,
+                        $"{abcd[idx]}.  {_reviewQ.Choices[idx]}", NavyCard, LimeBorder, 24,
                         () =>
                         {
                             _reviewSelected = idx;
@@ -1533,32 +1503,32 @@ namespace Osotati
         private void DrawUpdateDialog()
         {
             RectTransform dim = MakePanel(_rootPanel, Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.74f), null, true, rounded: false);
-            RectTransform modal = MakePanel(dim, new Vector2(0.14f, 0.10f), new Vector2(0.86f, 0.90f), new Color(0.14f, 0.36f, 0.68f, 0.98f), new Color(0.06f, 0.16f, 0.36f));
+            RectTransform modal = MakePanel(dim, new Vector2(0.14f, 0.10f), new Vector2(0.86f, 0.90f), NavyDeep, LimeBorder);
 
-            RectTransform hdr = MakePanel(modal, new Vector2(0.03f, 0.84f), new Vector2(0.97f, 0.97f), new Color(0.14f, 0.72f, 0.44f, 1f), null, false, true, pill: true);
-            MakeText(hdr, "アップデートがあります", 28, new Color(1f, 0.98f, 0.68f));
+            RectTransform hdr = MakePanel(modal, new Vector2(0.03f, 0.84f), new Vector2(0.97f, 0.97f), LimeMain, null, false, true, pill: true);
+            MakeText(hdr, "アップデートがあります", 28, Color.white);
 
             string nowVer = _updater != null ? _updater.CurrentVersion : "1.0.0";
             string newVer = _pendingUpdate.version;
-            RectTransform verBox = MakePanel(modal, new Vector2(0.04f, 0.63f), new Vector2(0.96f, 0.81f), new Color(0.94f, 0.62f, 0.12f, 0.96f));
-            MakeText(verBox, $"現在のバージョン : {nowVer}\n更新後のバージョン : {newVer}", 23, Color.white, TextAnchor.MiddleLeft);
+            RectTransform verBox = MakePanel(modal, new Vector2(0.04f, 0.63f), new Vector2(0.96f, 0.81f), NavyCard, LimeBorder);
+            MakeText(verBox, $"現在のバージョン : {nowVer}\n更新後のバージョン : {newVer}", 23, LimeBright, TextAnchor.MiddleLeft);
 
             string note = string.IsNullOrEmpty(_pendingUpdate.releaseNote) ? "（リリースノートなし）" : _pendingUpdate.releaseNote;
-            RectTransform noteBox = MakePanel(modal, new Vector2(0.04f, 0.24f), new Vector2(0.96f, 0.60f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+            RectTransform noteBox = MakePanel(modal, new Vector2(0.04f, 0.24f), new Vector2(0.96f, 0.60f), NavyBoard, LimeBorder);
             MakeText(noteBox, $"リリースノート\n\n{note}", 20, Color.white, TextAnchor.UpperLeft);
 
             if (_isDownloadingUpdate)
             {
-                RectTransform prog = MakePanel(modal, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.20f), new Color(0.14f, 0.68f, 0.50f, 1f), null, false, true, pill: true);
+                RectTransform prog = MakePanel(modal, new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.20f), LimeMain, null, false, true, pill: true);
                 _updateProgressText = MakeText(prog, string.IsNullOrEmpty(_updateStatusMsg) ? "アップデートを準備中..." : _updateStatusMsg, 22, Color.white);
             }
             else
             {
                 if (!string.IsNullOrEmpty(_updateStatusMsg))
-                    MakeText(modal, _updateStatusMsg, 17, new Color(1f, 0.88f, 0.55f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.04f, 0.18f), new Vector2(0.96f, 0.24f));
+                    MakeText(modal, _updateStatusMsg, 17, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.04f, 0.18f), new Vector2(0.96f, 0.24f));
 
                 MakeButton(modal, new Vector2(0.04f, 0.04f), new Vector2(0.48f, 0.19f), "このアップデートをスキップ",
-                    new Color(0.32f, 0.38f, 0.52f, 1f), new Color(0.14f, 0.18f, 0.28f), 19,
+                    NavyMid, LimeBorder, 19,
                     () =>
                     {
                         _updater.SkipVersion(_pendingUpdate.version);
@@ -1567,7 +1537,7 @@ namespace Osotati
                     });
 
                 MakeButton(modal, new Vector2(0.52f, 0.04f), new Vector2(0.96f, 0.19f), "更新",
-                    new Color(0.14f, 0.76f, 0.42f, 1f), new Color(0.06f, 0.38f, 0.20f), 26,
+                    LimeMain, NavyDeep, 26,
                     () =>
                     {
                         _isDownloadingUpdate = true;
