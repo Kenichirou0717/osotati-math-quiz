@@ -32,6 +32,7 @@ namespace Osotati
         public string StudentChar;
         public string StudentExp;
         public string StudentText;
+        public string DiagramArt;
         public int YoumuVoiceId;
         public int StudentVoiceId;
     }
@@ -49,6 +50,7 @@ namespace Osotati
         public string Hint;
         public string[] ExplanationSteps;
         public string YoumuComment;
+        public string DiagramArt;
         public int CommentVoiceId;
     }
 
@@ -383,22 +385,71 @@ namespace Osotati
                 }
             };
 
+            // 各スライド・各問題へ対応する黒板図解を自動割り当て
+            string[][] lecDiagrams =
+            {
+                new[] { "Diagrams/diag_ch1_distributive", "Diagrams/diag_ch1_pairs" },
+                new[] { "Diagrams/diag_ch1_reverse", "Diagrams/diag_ch1_frac_dec" },
+                new[] { "Diagrams/diag_ch2_remainder", "Diagrams/diag_ch2_cycle" },
+                new[] { "Diagrams/diag_ch2_sequence", "Diagrams/diag_ch2_pyramid" },
+            };
+            var qDiagramMap = new Dictionary<string, string>
+            {
+                ["ch1_01"] = "Diagrams/diag_ch1_distributive",
+                ["ch1_02"] = "Diagrams/diag_ch1_pairs",
+                ["ch1_03"] = "Diagrams/diag_ch1_distributive",
+                ["ch1_04"] = "Diagrams/diag_ch1_pairs",
+                ["ch1_05"] = "Diagrams/diag_ch1_pairs",
+                ["ch1_06"] = "Diagrams/diag_ch1_distributive",
+                ["ch1_07"] = "Diagrams/diag_ch1_reverse",
+                ["ch1_08"] = "Diagrams/diag_ch1_reverse",
+                ["ch1_09"] = "Diagrams/diag_ch1_frac_dec",
+                ["ch1_10"] = "Diagrams/diag_ch1_frac_dec",
+                ["ch1_11"] = "Diagrams/diag_ch1_distributive",
+                ["ch1_12"] = "Diagrams/diag_ch1_reverse",
+                ["ch2_01"] = "Diagrams/diag_ch2_remainder",
+                ["ch2_02"] = "Diagrams/diag_ch2_remainder",
+                ["ch2_03"] = "Diagrams/diag_ch2_cycle",
+                ["ch2_04"] = "Diagrams/diag_ch2_remainder",
+                ["ch2_05"] = "Diagrams/diag_ch2_remainder",
+                ["ch2_06"] = "Diagrams/diag_ch2_remainder",
+                ["ch2_07"] = "Diagrams/diag_ch2_sequence",
+                ["ch2_08"] = "Diagrams/diag_ch2_sequence",
+                ["ch2_09"] = "Diagrams/diag_ch2_pyramid",
+                ["ch2_10"] = "Diagrams/diag_ch2_sequence",
+                ["ch2_11"] = "Diagrams/diag_ch2_pyramid",
+                ["ch2_12"] = "Diagrams/diag_ch2_sequence",
+            };
+
             // export_dialogues.mjs と完全同一の出現順で 1..67 のボイスIDを自動割り当て
             int voiceNo = 1;
-            foreach (var st in stages)
+            for (int si = 0; si < stages.Count; si++)
             {
+                var st = stages[si];
                 if (st.IntroStory != null)
                     foreach (var line in st.IntroStory) line.VoiceId = voiceNo++;
                 if (st.Lecture != null)
-                    foreach (var lec in st.Lecture)
+                {
+                    for (int li = 0; li < st.Lecture.Length; li++)
                     {
+                        var lec = st.Lecture[li];
                         lec.YoumuVoiceId = voiceNo++;
                         lec.StudentVoiceId = voiceNo++;
+                        if (si < lecDiagrams.Length && li < lecDiagrams[si].Length)
+                            lec.DiagramArt = lecDiagrams[si][li];
                     }
+                }
                 if (st.OutroStory != null)
                     foreach (var line in st.OutroStory) line.VoiceId = voiceNo++;
                 if (st.Questions != null)
-                    foreach (var q in st.Questions) q.CommentVoiceId = voiceNo++;
+                {
+                    foreach (var q in st.Questions)
+                    {
+                        q.CommentVoiceId = voiceNo++;
+                        if (qDiagramMap.TryGetValue(q.Id, out string dArt))
+                            q.DiagramArt = dArt;
+                    }
+                }
             }
             return stages;
         }

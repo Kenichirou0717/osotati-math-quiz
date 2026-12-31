@@ -33,6 +33,7 @@ namespace Osotati
         private List<StageData> _stages;
         private readonly Dictionary<string, MathQuestionData> _allQuestions = new Dictionary<string, MathQuestionData>();
         private readonly Dictionary<string, Sprite> _charSpriteCache = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, Sprite> _diagramSpriteCache = new Dictionary<string, Sprite>();
 
         private ScreenState _screen = ScreenState.Title;
         private StageData _activeStage;
@@ -641,6 +642,36 @@ namespace Osotati
             Outline dol = denObj.AddComponent<Outline>(); dol.effectColor = new Color(0.05f, 0.08f, 0.16f, 0.88f); dol.effectDistance = new Vector2(1.4f, -1.4f);
         }
 
+        private Sprite GetDiagramSprite(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath)) return null;
+            if (_diagramSpriteCache.TryGetValue(resourcePath, out Sprite sp)) return sp;
+            Texture2D tex = Resources.Load<Texture2D>(resourcePath);
+            if (tex != null)
+            {
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                _diagramSpriteCache[resourcePath] = sp;
+            }
+            return sp;
+        }
+
+        private void MakeDiagramImage(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string resourcePath)
+        {
+            Sprite sp = GetDiagramSprite(resourcePath);
+            if (sp == null) return;
+            GameObject go = new GameObject("DiagramImg");
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            Image img = go.AddComponent<Image>();
+            img.sprite = sp;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+        }
+
         private void MakePortrait(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string charId, string exp, bool flip = false)
         {
             GameObject go = new GameObject($"Char_{charId}");
@@ -862,20 +893,28 @@ namespace Osotati
             MakeButton(_rootPanel, new Vector2(0.71f, 0.895f), new Vector2(0.98f, 0.975f), "とばしてバトルへ ≫",
                 new Color(0.95f, 0.52f, 0.14f, 1f), new Color(0.55f, 0.24f, 0.04f), 19, StartBattle);
 
-            // 黒板パネル
-            RectTransform board = MakePanel(_rootPanel, new Vector2(0.03f, 0.37f), new Vector2(0.97f, 0.88f), new Color(0.08f, 0.34f, 0.24f, 0.96f), new Color(0.78f, 0.46f, 0.14f));
-            MakeText(board, $"■ {slide.BoardTitle}", 25, new Color(1f, 0.94f, 0.52f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.82f), new Vector2(0.98f, 0.97f));
+            // 黒板パネル（上：ポイント文字 ／ 下：大きな黒板図解イラスト！）
+            RectTransform board = MakePanel(_rootPanel, new Vector2(0.03f, 0.36f), new Vector2(0.97f, 0.885f), new Color(0.08f, 0.34f, 0.24f, 0.96f), new Color(0.78f, 0.46f, 0.14f));
+            MakeText(board, $"■ {slide.BoardTitle}", 24, new Color(1f, 0.94f, 0.52f), TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.02f, 0.85f), new Vector2(0.98f, 0.98f));
 
             string pointsStr = "";
             for (int i = 0; i < slide.BoardPoints.Length; i++)
                 pointsStr += $"({i + 1}) {slide.BoardPoints[i]}\n";
-            MakeMathDisplay(board, pointsStr.TrimEnd(), 22, Color.white, TextAnchor.UpperLeft, new Vector2(0.02f, 0.40f), new Vector2(0.98f, 0.82f));
 
-            if (!string.IsNullOrEmpty(slide.ExampleProblem))
+            if (!string.IsNullOrEmpty(slide.DiagramArt))
             {
-                RectTransform ex = MakePanel(board, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.39f), new Color(0.10f, 0.24f, 0.42f, 0.94f), new Color(0.45f, 0.92f, 0.80f));
-                string exText = $"{slide.ExampleProblem}\n→ {string.Join(" ／ ", slide.ExampleSteps)}\n★ 答え：{slide.ExampleAnswer}";
-                MakeMathDisplay(ex, exText, 20, new Color(1f, 0.98f, 0.82f), TextAnchor.MiddleLeft);
+                MakeMathDisplay(board, pointsStr.TrimEnd(), 19, Color.white, TextAnchor.UpperLeft, new Vector2(0.02f, 0.55f), new Vector2(0.98f, 0.85f));
+                MakeDiagramImage(board, new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.55f), slide.DiagramArt);
+            }
+            else
+            {
+                MakeMathDisplay(board, pointsStr.TrimEnd(), 22, Color.white, TextAnchor.UpperLeft, new Vector2(0.02f, 0.40f), new Vector2(0.98f, 0.84f));
+                if (!string.IsNullOrEmpty(slide.ExampleProblem))
+                {
+                    RectTransform ex = MakePanel(board, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.39f), new Color(0.10f, 0.24f, 0.42f, 0.94f), new Color(0.45f, 0.92f, 0.80f));
+                    string exText = $"{slide.ExampleProblem}\n→ {string.Join(" ／ ", slide.ExampleSteps)}\n★ 答え：{slide.ExampleAnswer}";
+                    MakeMathDisplay(ex, exText, 20, new Color(1f, 0.98f, 0.82f), TextAnchor.MiddleLeft);
+                }
             }
 
             // 先生＆生徒の掛け合い枠（文字20px！）
@@ -1338,8 +1377,19 @@ namespace Osotati
             RectTransform ansBox = MakePanel(modal, new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.695f), new Color(0.94f, 0.64f, 0.12f, 0.96f), null, false, true, pill: true);
             MakeMathDisplay(ansBox, ansInfo, 21, Color.white, TextAnchor.MiddleCenter);
 
-            RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.97f, 0.585f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
-            MakeMathDisplay(stepBox, "【黒板メモ：途中の式と考え方】\n" + string.Join("\n", q.ExplanationSteps), 21, Color.white, TextAnchor.UpperLeft);
+            if (!string.IsNullOrEmpty(q.DiagramArt))
+            {
+                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.50f, 0.585f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+                MakeMathDisplay(stepBox, "【黒板メモ：途中の式】\n" + string.Join("\n", q.ExplanationSteps), 19, Color.white, TextAnchor.UpperLeft);
+
+                RectTransform diagBox = MakePanel(modal, new Vector2(0.515f, 0.29f), new Vector2(0.97f, 0.585f), new Color(0.06f, 0.22f, 0.16f, 0.98f), new Color(0.95f, 0.72f, 0.20f));
+                MakeDiagramImage(diagBox, new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.97f), q.DiagramArt);
+            }
+            else
+            {
+                RectTransform stepBox = MakePanel(modal, new Vector2(0.03f, 0.29f), new Vector2(0.97f, 0.585f), new Color(0.08f, 0.34f, 0.24f, 0.98f), new Color(0.78f, 0.46f, 0.14f));
+                MakeMathDisplay(stepBox, "【黒板メモ：途中の式と考え方】\n" + string.Join("\n", q.ExplanationSteps), 21, Color.white, TextAnchor.UpperLeft);
+            }
 
             RectTransform yBox = MakePanel(modal, new Vector2(0.03f, 0.13f), new Vector2(0.97f, 0.275f), new Color(0.10f, 0.56f, 0.48f, 0.98f), new Color(0.04f, 0.26f, 0.22f));
             MakePortrait(yBox, new Vector2(0.01f, 0.05f), new Vector2(0.14f, 0.95f), "youmu", isCorrect ? "happy" : "normal");
