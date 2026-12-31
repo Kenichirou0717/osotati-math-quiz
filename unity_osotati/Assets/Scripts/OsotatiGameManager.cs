@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -76,6 +77,10 @@ namespace Osotati
         private bool _lastWon;
         private int _lastStars;
 
+        // フォント高解像度化（くっきり見やすいゴシック体を52px基準で生成）
+        private Canvas _fxCanvas;
+        private Transform _fxRoot;
+
         // タイマーUI更新用
         private Text _timerText;
         private Image _timerFill;
@@ -100,7 +105,7 @@ namespace Osotati
             _updater = gameObject.AddComponent<AutoUpdater>();
 
             _jpFont = Font.CreateDynamicFontFromOSFont(
-                new[] { "Yu Gothic UI", "Meiryo UI", "Meiryo", "MS UI Gothic", "Arial" }, 32);
+                new[] { "Meiryo UI", "Meiryo", "BIZ UDPGothic", "Yu Gothic UI", "MS UI Gothic", "Arial" }, 52);
 
             _glossyCardSprite = CreatePuyoSprite(128, 28, 6, true);
             _glossyBtnSprite = CreatePuyoSprite(128, 34, 6, true);
@@ -213,6 +218,104 @@ namespace Osotati
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             _rootPanel = root.transform;
+
+            // ダメージポップアップ・画面フラッシュ専用の最前面オーバーレイCanvas（画面再描画でも消えない）
+            GameObject fxObj = new GameObject("FxCanvas");
+            _fxCanvas = fxObj.AddComponent<Canvas>();
+            _fxCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _fxCanvas.sortingOrder = 50;
+            CanvasScaler fxScaler = fxObj.AddComponent<CanvasScaler>();
+            fxScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            fxScaler.referenceResolution = new Vector2(1280f, 720f);
+            fxScaler.matchWidthOrHeight = 0.5f;
+            GameObject fxRoot = new GameObject("FxRoot");
+            fxRoot.transform.SetParent(fxObj.transform, false);
+            RectTransform frt = fxRoot.AddComponent<RectTransform>();
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = Vector2.one;
+            frt.offsetMin = Vector2.zero;
+            frt.offsetMax = Vector2.zero;
+            _fxRoot = fxRoot.transform;
+        }
+
+        private void ShowScreenFlash(Color color, float duration = 0.32f)
+        {
+            StartCoroutine(ScreenFlashRoutine(color, duration));
+        }
+
+        private IEnumerator ScreenFlashRoutine(Color color, float duration)
+        {
+            if (_fxRoot == null) yield break;
+            GameObject go = new GameObject("Flash");
+            go.transform.SetParent(_fxRoot, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            Image img = go.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                Color c = color;
+                c.a = Mathf.Lerp(color.a, 0f, t / duration);
+                img.color = c;
+                yield return null;
+            }
+            Destroy(go);
+        }
+
+        private void ShowFloatingBanner(string message, Color color, Vector2 startAnchor, float fontSize = 44f, float duration = 0.95f)
+        {
+            StartCoroutine(FloatingBannerRoutine(message, color, startAnchor, fontSize, duration));
+        }
+
+        private IEnumerator FloatingBannerRoutine(string message, Color color, Vector2 startAnchor, float fontSize, float duration)
+        {
+            if (_fxRoot == null) yield break;
+            GameObject go = new GameObject("FloatBanner");
+            go.transform.SetParent(_fxRoot, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = startAnchor - new Vector2(0.30f, 0.08f);
+            rt.anchorMax = startAnchor + new Vector2(0.30f, 0.08f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Text txt = go.AddComponent<Text>();
+            txt.font = _jpFont;
+            txt.text = message;
+            txt.fontSize = Mathf.RoundToInt(fontSize);
+            txt.fontStyle = FontStyle.Bold;
+            txt.color = color;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.raycastTarget = false;
+
+            Outline ol = go.AddComponent<Outline>();
+            ol.effectColor = new Color(0.04f, 0.04f, 0.08f, 0.96f);
+            ol.effectDistance = new Vector2(2.6f, -2.6f);
+
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                float scale = u < 0.18f ? Mathf.Lerp(0.6f, 1.25f, u / 0.18f) : Mathf.Lerp(1.25f, 1.0f, (u - 0.18f) / 0.82f);
+                rt.localScale = Vector3.one * scale;
+                float dy = Mathf.Lerp(0f, 0.10f, u);
+                rt.anchorMin = startAnchor + new Vector2(-0.30f, -0.08f + dy);
+                rt.anchorMax = startAnchor + new Vector2(0.30f, 0.08f + dy);
+                Color c = color;
+                c.a = u > 0.65f ? Mathf.Lerp(1f, 0f, (u - 0.65f) / 0.35f) : 1f;
+                txt.color = c;
+                yield return null;
+            }
+            Destroy(go);
         }
 
         private void Update()
@@ -363,10 +466,13 @@ namespace Osotati
             t.verticalOverflow = VerticalWrapMode.Truncate;
             t.raycastTarget = false;
 
-            // ぷよぷよ風のくっきり濃い縁取り
+            // くっきり濃い縁取り（シャープで読みやすい）
             Outline ol = go.AddComponent<Outline>();
-            ol.effectColor = new Color(0.05f, 0.08f, 0.16f, 0.88f);
-            ol.effectDistance = new Vector2(1.8f, -1.8f);
+            ol.effectColor = new Color(0.04f, 0.06f, 0.14f, 0.95f);
+            ol.effectDistance = new Vector2(1.4f, -1.4f);
+            Shadow sh = go.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            sh.effectDistance = new Vector2(2.2f, -2.2f);
             return t;
         }
 
@@ -860,9 +966,9 @@ namespace Osotati
             MakePanel(eBarBg, Vector2.zero, new Vector2(Mathf.Clamp01((float)_enemyHp / _activeStage.EnemyMaxHp), 1f), new Color(0.96f, 0.28f, 0.40f, 1f), null, false, true, pill: true);
             MakeText(eBarBg, $"HP {_enemyHp} / {_activeStage.EnemyMaxHp}", 18, Color.white);
 
-            // ぷよぷよ風「れんさ！」バッジ
-            RectTransform chainBox = MakePanel(top, new Vector2(0.74f, 0.12f), new Vector2(0.985f, 0.88f), new Color(0.96f, 0.56f, 0.10f, 1f), new Color(0.55f, 0.24f, 0.02f), false, true, pill: true);
-            MakeText(chainBox, $"★ {_chain} れんさ！", 24, new Color(1f, 0.98f, 0.72f));
+            // 連続正解数バッジ
+            RectTransform chainBox = MakePanel(top, new Vector2(0.72f, 0.12f), new Vector2(0.985f, 0.88f), new Color(0.96f, 0.56f, 0.10f, 1f), new Color(0.55f, 0.24f, 0.02f), false, true, pill: true);
+            MakeText(chainBox, $"★ {_chain}問連続正解！", 22, new Color(1f, 0.98f, 0.72f));
 
             // バトルログ（大きく見やすく！）
             RectTransform logBox = MakePanel(_rootPanel, new Vector2(0.05f, 0.495f), new Vector2(0.95f, 0.565f), new Color(0.10f, 0.24f, 0.48f, 0.94f), new Color(0.06f, 0.12f, 0.26f), false, true, pill: true);
@@ -884,7 +990,7 @@ namespace Osotati
                     string bonus = p.color == PanelColor.Yellow ? "きいろ（魔理沙 1.5倍）"
                                  : p.color == PanelColor.Red ? "あか（霊夢 1.5倍）"
                                  : p.color == PanelColor.Blue ? "あお（2人 1.25倍）"
-                                 : "にじ色（2人攻撃＋2れんさ！）";
+                                 : "にじ色（2人攻撃＋連続2UP！）";
                     string stars = new string('★', p.q.Difficulty) + new string('☆', 3 - p.q.Difficulty);
                     var captured = p;
                     MakeButton(_rootPanel, new Vector2(x0, 0.215f), new Vector2(x1, 0.48f),
@@ -1044,11 +1150,14 @@ namespace Osotati
                               : _currentColor == PanelColor.Blue ? new Color(0.3f, 0.85f, 1f)
                               : new Color(1f, 0.55f, 1f);
                 _world3D.PlayMagicAttackEffect(boltCol, _currentColor == PanelColor.Multi);
-                _battleLog = $"正解！魔法攻撃で {_activeStage.EnemyName} に {dmg} ダメージ！（{_chain} れんさ！）";
+                ShowScreenFlash(new Color(boltCol.r, boltCol.g, boltCol.b, 0.28f), 0.26f);
+                ShowFloatingBanner($"★ {dmg} ダメージ！ ★", new Color(1f, 0.95f, 0.35f), new Vector2(0.50f, 0.68f), _currentColor == PanelColor.Multi ? 52f : 44f, 1.0f);
+                _battleLog = $"正解！魔法攻撃で {_activeStage.EnemyName} に {dmg} ダメージ！（{_chain}問連続正解！）";
 
                 if (_enemyHp <= 0)
                 {
-                    FinishBattle(true);
+                    StartCoroutine(DelayedVictoryRoutine());
+                    RenderScreen();
                     return;
                 }
 
@@ -1057,11 +1166,14 @@ namespace Osotati
                 {
                     _partyHp = Mathf.Max(0, _partyHp - _activeStage.EnemyAttack);
                     _enemyCountdown = _activeStage.EnemyInterval;
-                    _world3D.TriggerCameraShake(0.24f, 0.3f);
+                    _world3D.PlayEnemyAttackEffect();
+                    ShowScreenFlash(new Color(1f, 0.12f, 0.20f, 0.45f), 0.38f);
+                    ShowFloatingBanner($"敵のこうげき！ -{_activeStage.EnemyAttack}", new Color(1f, 0.35f, 0.40f), new Vector2(0.50f, 0.42f), 42f, 1.0f);
                     _battleLog = $"正解で {dmg} ダメージ！でもモンスターの攻撃で {_activeStage.EnemyAttack} ダメージをうけた！";
                     if (_partyHp <= 0)
                     {
-                        FinishBattle(false);
+                        StartCoroutine(DelayedDefeatRoutine());
+                        RenderScreen();
                         return;
                     }
                 }
@@ -1075,14 +1187,41 @@ namespace Osotati
                 if (!_wrongIds.Contains(_currentQ.Id)) _wrongIds.Add(_currentQ.Id);
                 _partyHp = Mathf.Max(0, _partyHp - _activeStage.EnemyAttack);
                 _enemyCountdown = _activeStage.EnemyInterval;
-                _world3D.TriggerCameraShake(0.28f, 0.35f);
+                _world3D.PlayEnemyAttackEffect();
+                ShowScreenFlash(new Color(1f, 0.10f, 0.18f, 0.50f), 0.42f);
+                ShowFloatingBanner($"敵のこうげき！ -{_activeStage.EnemyAttack}", new Color(1f, 0.32f, 0.38f), new Vector2(0.50f, 0.55f), 46f, 0.95f);
                 _battleLog = selectedIdx < 0
-                    ? $"時間切れ…！{_activeStage.EnemyAttack} ダメージをうけた！"
-                    : $"ざんねん…！{_activeStage.EnemyAttack} ダメージをうけた！";
+                    ? $"時間切れ…！敵の攻撃で {_activeStage.EnemyAttack} ダメージをうけた！"
+                    : $"ざんねん…！敵の攻撃で {_activeStage.EnemyAttack} ダメージをうけた！";
                 _showingFeedback = true;
-                _showingExplanation = true;
+                _showingExplanation = false;
+                StartCoroutine(DelayedExplanationAfterHitRoutine());
             }
             RenderScreen();
+        }
+
+        private IEnumerator DelayedExplanationAfterHitRoutine()
+        {
+            yield return new WaitForSeconds(0.68f);
+            if (_screen == ScreenState.Battle && _showingFeedback)
+            {
+                _showingExplanation = true;
+                RenderScreen();
+            }
+        }
+
+        private IEnumerator DelayedVictoryRoutine()
+        {
+            ShowFloatingBanner("★ モンスターをたおした！ ★", new Color(1f, 0.95f, 0.40f), new Vector2(0.50f, 0.62f), 50f, 1.3f);
+            _world3D.PlayVictoryCelebration();
+            yield return new WaitForSeconds(1.15f);
+            FinishBattle(true);
+        }
+
+        private IEnumerator DelayedDefeatRoutine()
+        {
+            yield return new WaitForSeconds(0.75f);
+            FinishBattle(false);
         }
 
         private void NextTurn()
@@ -1123,9 +1262,11 @@ namespace Osotati
             _marisaCharge = 0;
             _enemyHp = Mathf.Max(0, _enemyHp - 260);
             _world3D.PlayMagicAttackEffect(new Color(1f, 0.92f, 0.25f), true);
+            ShowScreenFlash(new Color(1f, 0.92f, 0.30f, 0.35f), 0.32f);
+            ShowFloatingBanner("★ 魔理沙スター魔法！ 260ダメージ！ ★", new Color(1f, 0.95f, 0.35f), new Vector2(0.50f, 0.68f), 46f, 1.0f);
             if (_inQuestion) _showHint = true;
             _battleLog = "魔理沙のスター魔法発動！260の大ダメージ＆ヒントが出た！";
-            if (_enemyHp <= 0) { FinishBattle(true); return; }
+            if (_enemyHp <= 0) { StartCoroutine(DelayedVictoryRoutine()); RenderScreen(); return; }
             RenderScreen();
         }
 
@@ -1213,15 +1354,23 @@ namespace Osotati
         // ============================================================
         private void DrawResult()
         {
-            RectTransform card = MakePanel(_rootPanel, new Vector2(0.12f, 0.07f), new Vector2(0.88f, 0.93f), new Color(0.14f, 0.36f, 0.68f, 0.97f), new Color(0.06f, 0.16f, 0.36f));
-            MakeText(card, _lastWon ? "★ ステージクリア！ ★" : "おしくもまけてしまった…", 40, _lastWon ? new Color(1f, 0.96f, 0.52f) : new Color(1f, 0.65f, 0.70f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.80f), new Vector2(1f, 0.96f));
+            if (_lastWon)
+            {
+                _world3D.PlayVictoryCelebration();
+                ShowScreenFlash(new Color(1f, 0.95f, 0.55f, 0.32f), 0.45f);
+            }
+
+            RectTransform card = MakePanel(_rootPanel, new Vector2(0.11f, 0.06f), new Vector2(0.89f, 0.94f), new Color(0.14f, 0.36f, 0.68f, 0.92f), new Color(1f, 0.85f, 0.25f));
+            RectTransform banner = MakePanel(card, new Vector2(0.06f, 0.79f), new Vector2(0.94f, 0.96f),
+                _lastWon ? new Color(0.96f, 0.62f, 0.10f, 1f) : new Color(0.65f, 0.22f, 0.30f, 1f), null, false, true, pill: true);
+            MakeText(banner, _lastWon ? "🎉 ★ ステージクリア！おめでとう！ ★ 🎉" : "おしくもまけてしまった…", 36, new Color(1f, 0.98f, 0.72f));
 
             string stars = new string('★', _lastStars) + new string('☆', 3 - _lastStars);
-            MakeText(card, stars, 48, new Color(1f, 0.88f, 0.22f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.65f), new Vector2(1f, 0.80f));
+            MakeText(card, stars, 54, new Color(1f, 0.90f, 0.18f), TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.64f), new Vector2(1f, 0.79f));
 
             int acc = _totalAnswered > 0 ? Mathf.RoundToInt(100f * _correctCount / _totalAnswered) : 0;
-            RectTransform stat = MakePanel(card, new Vector2(0.05f, 0.47f), new Vector2(0.95f, 0.63f), new Color(0.94f, 0.62f, 0.12f, 0.96f), null, false, true, pill: true);
-            MakeText(stat, $"正解率：{acc}% ({_correctCount}/{_totalAnswered}問)   ／   最大：{_maxChain} れんさ！   ／   残りHP：{_partyHp}", 22, Color.white);
+            RectTransform stat = MakePanel(card, new Vector2(0.05f, 0.46f), new Vector2(0.95f, 0.63f), new Color(0.14f, 0.66f, 0.88f, 0.96f), null, false, true, pill: true);
+            MakeText(stat, $"正解率：{acc}% ({_correctCount}/{_totalAnswered}問)   ／   最大：{_maxChain}問連続正解！   ／   残りHP：{_partyHp}", 22, Color.white);
 
             RectTransform yBox = MakePanel(card, new Vector2(0.05f, 0.23f), new Vector2(0.95f, 0.44f), new Color(0.10f, 0.56f, 0.46f, 0.96f), new Color(0.04f, 0.26f, 0.22f));
             MakePortrait(yBox, new Vector2(0.02f, 0.06f), new Vector2(0.20f, 0.94f), "youmu", _lastWon ? "happy" : "troubled");

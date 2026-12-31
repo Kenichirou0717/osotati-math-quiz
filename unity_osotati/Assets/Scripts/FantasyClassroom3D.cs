@@ -21,6 +21,8 @@ namespace Osotati
         private Renderer _enemyRenderer;
         private Vector3 _enemyBasePos = new Vector3(0f, 3.05f, 2.8f);
         private float _enemyHitTimer;
+        private float _enemyAttackLungeTimer;
+        private Coroutine _victoryRoutine;
         private ParticleSystem _ambientMagic;
         private ParticleSystem _sakuraParticles;
 
@@ -523,6 +525,11 @@ namespace Osotati
         public void SetCameraMode(CameraMode mode)
         {
             _mode = mode;
+            if (mode != CameraMode.Result && _victoryRoutine != null)
+            {
+                StopCoroutine(_victoryRoutine);
+                _victoryRoutine = null;
+            }
         }
 
         public void ShowEnemy(string resourcePath)
@@ -546,6 +553,17 @@ namespace Osotati
             StartCoroutine(MagicBoltRoutine(color, isBigSkill));
         }
 
+        public void PlayEnemyAttackEffect()
+        {
+            StartCoroutine(EnemyAttackRoutine());
+        }
+
+        public void PlayVictoryCelebration()
+        {
+            if (_victoryRoutine != null) StopCoroutine(_victoryRoutine);
+            _victoryRoutine = StartCoroutine(VictoryCelebrationRoutine());
+        }
+
         public void TriggerCameraShake(float intensity = 0.22f, float duration = 0.35f)
         {
             _shakeIntensity = intensity;
@@ -556,12 +574,23 @@ namespace Osotati
         {
             GameObject bolt = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Destroy(bolt.GetComponent<Collider>());
-            bolt.transform.localScale = Vector3.one * (isBigSkill ? 0.85f : 0.42f);
-            bolt.GetComponent<Renderer>().sharedMaterial = MakeLitMat(color, 1f, color * 2.5f);
+            bolt.transform.localScale = Vector3.one * (isBigSkill ? 0.95f : 0.52f);
+            bolt.GetComponent<Renderer>().sharedMaterial = MakeLitMat(color, 1f, color * 3.0f);
 
-            Vector3 start = new Vector3(Random.Range(-1.6f, 1.6f), 0.9f, -2.4f);
+            // 魔法弾の光の尾パーティクル
+            ParticleSystem trail = bolt.AddComponent<ParticleSystem>();
+            var tm = trail.main;
+            tm.startLifetime = 0.22f;
+            tm.startSpeed = 0.4f;
+            tm.startSize = isBigSkill ? 0.45f : 0.24f;
+            tm.startColor = color;
+            var tem = trail.emission;
+            tem.rateOverTime = 60f;
+            trail.GetComponent<ParticleSystemRenderer>().sharedMaterial = MakeParticleMat(color);
+
+            Vector3 start = new Vector3(Random.Range(-1.5f, 1.5f), 0.95f, -2.5f);
             Vector3 target = _enemyBasePos;
-            float dur = isBigSkill ? 0.34f : 0.24f;
+            float dur = isBigSkill ? 0.34f : 0.26f;
             float t = 0f;
 
             while (t < dur)
@@ -569,15 +598,106 @@ namespace Osotati
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / dur);
                 Vector3 pos = Vector3.Lerp(start, target, u);
-                pos.y += Mathf.Sin(u * Mathf.PI) * 0.65f;
+                pos.y += Mathf.Sin(u * Mathf.PI) * 0.72f;
                 bolt.transform.position = pos;
                 yield return null;
             }
 
             Destroy(bolt);
-            _enemyHitTimer = 0.38f;
-            TriggerCameraShake(isBigSkill ? 0.32f : 0.16f, isBigSkill ? 0.45f : 0.25f);
-            SpawnExplosion(target, color, isBigSkill ? 48 : 24);
+            _enemyHitTimer = 0.42f;
+            TriggerCameraShake(isBigSkill ? 0.34f : 0.18f, isBigSkill ? 0.45f : 0.28f);
+            SpawnExplosion(target, color, isBigSkill ? 65 : 36);
+            SpawnShockRing(target, color, isBigSkill ? 4.2f : 2.8f);
+        }
+
+        private IEnumerator EnemyAttackRoutine()
+        {
+            _enemyAttackLungeTimer = 0.42f;
+            Color darkRed = new Color(1f, 0.18f, 0.32f);
+            GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(orb.GetComponent<Collider>());
+            orb.transform.localScale = Vector3.one * 0.65f;
+            orb.GetComponent<Renderer>().sharedMaterial = MakeLitMat(darkRed, 1f, darkRed * 3.0f);
+
+            Vector3 start = _enemyBasePos;
+            Vector3 target = _cam != null ? _cam.transform.position + _cam.transform.forward * 1.4f : new Vector3(0f, 2.0f, -2.0f);
+            float dur = 0.32f;
+            float t = 0f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                orb.transform.position = Vector3.Lerp(start, target, u);
+                orb.transform.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.15f, u);
+                yield return null;
+            }
+
+            Destroy(orb);
+            TriggerCameraShake(0.36f, 0.42f);
+            SpawnExplosion(target, darkRed, 45);
+        }
+
+        private void SpawnShockRing(Vector3 pos, Color color, float maxScale)
+        {
+            StartCoroutine(ShockRingRoutine(pos, color, maxScale));
+        }
+
+        private IEnumerator ShockRingRoutine(Vector3 pos, Color color, float maxScale)
+        {
+            Texture2D ringTex = GenerateMagicCircleTexture(128, color, Color.white);
+            GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(q.GetComponent<Collider>());
+            q.transform.position = pos + new Vector3(0f, 0f, -0.25f);
+            Material m = MakeTransparentMat(ringTex, color);
+            q.GetComponent<Renderer>().sharedMaterial = m;
+
+            float t = 0f;
+            const float dur = 0.38f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                float s = Mathf.Lerp(0.5f, maxScale, u);
+                q.transform.localScale = new Vector3(s, s, 1f);
+                q.transform.Rotate(0f, 0f, 240f * Time.deltaTime);
+                Color c = color;
+                c.a = 1f - u;
+                m.color = c;
+                yield return null;
+            }
+            Destroy(q);
+        }
+
+        private IEnumerator VictoryCelebrationRoutine()
+        {
+            Color[] palette =
+            {
+                new Color(1f, 0.88f, 0.22f),
+                new Color(1f, 0.42f, 0.68f),
+                new Color(0.28f, 0.92f, 1f),
+                new Color(0.38f, 1f, 0.56f),
+                new Color(0.78f, 0.48f, 1f),
+            };
+
+            // 初回のド派手な3連花火
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 pos = new Vector3((i - 1) * 2.4f, 3.0f + (i % 2) * 0.6f, 2.2f);
+                SpawnExplosion(pos, palette[i % palette.Length], 75);
+                SpawnShockRing(pos, palette[(i + 2) % palette.Length], 4.5f);
+                yield return new WaitForSeconds(0.18f);
+            }
+
+            // 結果画面中もキラキラ花火＆紙吹雪を定期的に打ち上げ
+            int count = 0;
+            while (count < 18)
+            {
+                Vector3 pos = new Vector3(Random.Range(-3.4f, 3.4f), Random.Range(2.1f, 4.2f), Random.Range(1.2f, 3.2f));
+                Color c = palette[count % palette.Length];
+                SpawnExplosion(pos, c, 55);
+                count++;
+                yield return new WaitForSeconds(0.65f);
+            }
         }
 
         private void SpawnExplosion(Vector3 pos, Color color, int count)
@@ -630,7 +750,13 @@ namespace Osotati
                 if (_enemyHitTimer > 0f)
                 {
                     _enemyHitTimer -= Time.deltaTime;
-                    pos.x += Mathf.Sin(t * 65f) * 0.22f;
+                    pos.x += Mathf.Sin(t * 65f) * 0.24f;
+                }
+                if (_enemyAttackLungeTimer > 0f)
+                {
+                    _enemyAttackLungeTimer -= Time.deltaTime;
+                    float lunge = Mathf.Sin((_enemyAttackLungeTimer / 0.42f) * Mathf.PI);
+                    pos.z -= lunge * 1.6f;
                 }
                 _enemyRoot.transform.position = pos;
             }
