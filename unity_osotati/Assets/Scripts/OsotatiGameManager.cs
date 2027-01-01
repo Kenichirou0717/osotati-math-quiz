@@ -45,10 +45,13 @@ namespace Osotati
         private readonly Dictionary<string, MathQuestionData> _allQuestions = new Dictionary<string, MathQuestionData>();
         private readonly Dictionary<string, Sprite> _charSpriteCache = new Dictionary<string, Sprite>();
         private readonly Dictionary<string, Sprite> _diagramSpriteCache = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, Sprite> _enemySpriteCache = new Dictionary<string, Sprite>();
 
         private ScreenState _screen = ScreenState.Title;
+        private int _selectedChapter = 1;
         private StageData _activeStage;
         private bool _isOutroStory;
+        private bool _storyReplayOnly;
         private int _storyIndex;
         private string _lastChimeKey = "";
         private string _lastVoiceKey = "";
@@ -100,6 +103,7 @@ namespace Osotati
         // 復習モード用
         private MathQuestionData _reviewQ;
         private int _reviewSelected = -1;
+        private int _reviewPage = 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -683,6 +687,36 @@ namespace Osotati
             img.raycastTarget = false;
         }
 
+        private Sprite GetEnemySprite(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath)) return null;
+            if (_enemySpriteCache.TryGetValue(resourcePath, out Sprite sp)) return sp;
+            Texture2D tex = Resources.Load<Texture2D>(resourcePath);
+            if (tex != null)
+            {
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                _enemySpriteCache[resourcePath] = sp;
+            }
+            return sp;
+        }
+
+        private void MakeEnemyPreview(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string resourcePath)
+        {
+            Sprite sp = GetEnemySprite(resourcePath);
+            if (sp == null) return;
+            GameObject go = new GameObject("EnemyPreview");
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            Image img = go.AddComponent<Image>();
+            img.sprite = sp;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+        }
+
         private void MakePortrait(Transform parent, Vector2 anchorMin, Vector2 anchorMax, string charId, string exp, bool flip = false)
         {
             GameObject go = new GameObject($"Char_{charId}");
@@ -723,7 +757,7 @@ namespace Osotati
 
             MakeButton(_rootPanel, new Vector2(0.58f, 0.145f), new Vector2(0.82f, 0.255f),
                 "復習ノート", NavyCard, LimeBorder, 24,
-                () => { _reviewQ = null; _reviewSelected = -1; _screen = ScreenState.Review; RenderScreen(); });
+                () => { _reviewQ = null; _reviewSelected = -1; _reviewPage = 0; _screen = ScreenState.Review; RenderScreen(); });
 
             MakeButton(_rootPanel, new Vector2(0.10f, 0.055f), new Vector2(0.45f, 0.125f),
                 $"じっくりモード（時間なし）：{(_relaxedMode ? "ON" : "OFF")}",
@@ -755,47 +789,130 @@ namespace Osotati
         }
 
         // ============================================================
-        // 2. 授業マップ画面（ライム × ネイビー統一）
+        // 2. 授業マップ画面（全6章・12ステージ ライム × ネイビー統一）
         // ============================================================
         private void DrawMap()
         {
-            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), NavyDeep, LimeBorder);
-            MakeText(header, "遅達学園 授業マップ ― どの授業に出る？", 28, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.81f, 1f));
+            int totalStars = 0;
+            int maxStars = _stages.Count * 3;
+            bool allCleared = true;
+            foreach (var s in _stages)
+            {
+                int stStars = PlayerPrefs.GetInt($"stars_{s.Id}", 0);
+                totalStars += stStars;
+                if (stStars <= 0) allCleared = false;
+            }
+
+            RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.885f), new Vector2(0.99f, 0.99f), NavyDeep, LimeBorder);
+            string mapTitle = allCleared
+                ? $"🎓 遅達学園 授業マップ（全ストーリー完結！ ★ {totalStars}/{maxStars}）"
+                : $"遅達学園 授業マップ ― 章とステージを選ぼう（★ {totalStars}/{maxStars}）";
+            MakeText(header, mapTitle, 25, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.165f, 0f), new Vector2(0.815f, 1f));
             MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← タイトル", NavyCard, LimeBorder, 19,
                 () => { _screen = ScreenState.Title; RenderScreen(); });
             MakeButton(header, new Vector2(0.82f, 0.14f), new Vector2(0.985f, 0.86f), "復習ノート", LimeMain, NavyDeep, 19,
-                () => { _reviewQ = null; _reviewSelected = -1; _screen = ScreenState.Review; RenderScreen(); });
+                () => { _reviewQ = null; _reviewSelected = -1; _reviewPage = 0; _screen = ScreenState.Review; RenderScreen(); });
 
-            for (int i = 0; i < _stages.Count; i++)
+            // 全6章の切り替えタブバー
+            string[] tabLabels = { "第1章\n計算の工夫", "第2章\n数の秘密", "第3章\n速さと比", "第4章\n平面図形", "第5章\n立体図形", "最終章\n卒業試練" };
+            for (int ch = 1; ch <= 6; ch++)
             {
-                StageData st = _stages[i];
-                int col = i % 2;
-                int row = i / 2;
-                float xMin = col == 0 ? 0.04f : 0.51f;
-                float xMax = col == 0 ? 0.49f : 0.96f;
-                float yMax = row == 0 ? 0.85f : 0.44f;
-                float yMin = row == 0 ? 0.47f : 0.05f;
+                int chNum = ch;
+                int chStars = 0;
+                int chMax = 0;
+                foreach (var s in _stages)
+                {
+                    if (s.ChapterNumber == chNum)
+                    {
+                        chStars += PlayerPrefs.GetInt($"stars_{s.Id}", 0);
+                        chMax += 3;
+                    }
+                }
+                float w = 0.96f / 6f;
+                float tx0 = 0.02f + (ch - 1) * w + 0.003f;
+                float tx1 = 0.02f + ch * w - 0.003f;
+                bool active = _selectedChapter == chNum;
+                MakeButton(_rootPanel, new Vector2(tx0, 0.765f), new Vector2(tx1, 0.87f),
+                    $"{tabLabels[ch - 1]}  ★{chStars}/{chMax}",
+                    active ? LimeMain : NavyMid,
+                    active ? Color.white : LimeBorder,
+                    16,
+                    () => { _selectedChapter = chNum; RenderScreen(); });
+            }
+
+            List<StageData> chStages = new List<StageData>();
+            foreach (var s in _stages)
+            {
+                if (s.ChapterNumber == _selectedChapter) chStages.Add(s);
+            }
+            if (chStages.Count == 0 && _stages.Count > 0) chStages.Add(_stages[0]);
+
+            RectTransform chBanner = MakePanel(_rootPanel, new Vector2(0.03f, 0.675f), new Vector2(0.97f, 0.75f), NavyDeep, LimeBorder, false, true, pill: true);
+            MakeText(chBanner, $"◆ {chStages[0].ChapterTitle} ◆", 22, LimeBright);
+
+            for (int i = 0; i < Mathf.Min(2, chStages.Count); i++)
+            {
+                StageData st = chStages[i];
+                float xMin = i == 0 ? 0.03f : 0.51f;
+                float xMax = i == 0 ? 0.49f : 0.97f;
 
                 int stars = PlayerPrefs.GetInt($"stars_{st.Id}", 0);
                 string starStr = new string('★', stars) + new string('☆', 3 - stars);
+                string bossTag = st.IsFinalStage ? "【LAST BOSS】" : st.IsBoss ? "【BOSS】" : "【通常授業】";
 
-                RectTransform card = MakePanel(_rootPanel, new Vector2(xMin, yMin), new Vector2(xMax, yMax),
+                RectTransform card = MakePanel(_rootPanel, new Vector2(xMin, 0.045f), new Vector2(xMax, 0.655f),
                     st.IsBoss ? NavyDeep : NavyMid, LimeBorder);
-                MakeText(card, $"{st.ChapterTitle}  [{st.LevelLabel}]   {starStr}", 18, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.76f), new Vector2(0.97f, 0.96f));
-                MakeText(card, st.Title, 26, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.03f, 0.50f), new Vector2(0.97f, 0.76f));
-                MakeText(card, $"{st.Subtitle}\n相手：{st.EnemyName}（HP {st.EnemyMaxHp}）", 18, new Color(0.88f, 0.94f, 1f), TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.03f, 0.26f), new Vector2(0.97f, 0.50f));
+
+                MakeText(card, $"{bossTag}  {st.LevelLabel}", 19, LimeBright, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.04f, 0.87f), new Vector2(0.68f, 0.97f));
+                MakeText(card, starStr, 24, LimeBright, TextAnchor.MiddleRight, FontStyle.Bold, new Vector2(0.68f, 0.87f), new Vector2(0.96f, 0.97f));
+
+                MakeText(card, st.Title, 25, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.04f, 0.73f), new Vector2(0.96f, 0.87f));
+                MakeText(card, st.Subtitle, 18, new Color(0.88f, 0.95f, 1f), TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.04f, 0.57f), new Vector2(0.96f, 0.72f));
+
+                RectTransform eBox = MakePanel(card, new Vector2(0.04f, 0.23f), new Vector2(0.96f, 0.55f), NavyBoard, NavyBorder);
+                MakeEnemyPreview(eBox, new Vector2(0.02f, 0.04f), new Vector2(0.32f, 0.96f), st.EnemyArt);
+                MakeText(eBox, $"{st.EnemyTitle}\n{st.EnemyName}\nHP {st.EnemyMaxHp}  ／  攻撃 {st.EnemyAttack}",
+                    18, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.34f, 0.06f), new Vector2(0.97f, 0.94f));
 
                 StageData captured = st;
-                MakeButton(card, new Vector2(0.56f, 0.05f), new Vector2(0.96f, 0.25f),
-                    "▶ スタート！", LimeMain, NavyDeep, 22,
-                    () => StartStage(captured));
+                if (stars > 0 && st.OutroStory != null && st.OutroStory.Length > 0)
+                {
+                    MakeButton(card, new Vector2(0.04f, 0.045f), new Vector2(0.43f, 0.195f),
+                        st.IsFinalStage ? "🎓 エンディング" : "📖 クリア後のお話",
+                        NavyCard, LimeBorder, 18,
+                        () => StartStoryReplay(captured, true));
+                    MakeButton(card, new Vector2(0.46f, 0.045f), new Vector2(0.96f, 0.195f),
+                        "▶ 授業スタート！", LimeMain, NavyDeep, 22,
+                        () => StartStage(captured));
+                }
+                else
+                {
+                    MakeButton(card, new Vector2(0.04f, 0.045f), new Vector2(0.96f, 0.195f),
+                        "▶ 授業スタート！", LimeMain, NavyDeep, 23,
+                        () => StartStage(captured));
+                }
             }
         }
 
         private void StartStage(StageData stage)
         {
             _activeStage = stage;
+            _selectedChapter = stage.ChapterNumber;
             _isOutroStory = false;
+            _storyReplayOnly = false;
+            _storyIndex = 0;
+            _lastChimeKey = "";
+            _lastVoiceKey = "";
+            _screen = ScreenState.Story;
+            RenderScreen();
+        }
+
+        private void StartStoryReplay(StageData stage, bool outro)
+        {
+            _activeStage = stage;
+            _selectedChapter = stage.ChapterNumber;
+            _isOutroStory = outro;
+            _storyReplayOnly = true;
             _storyIndex = 0;
             _lastChimeKey = "";
             _lastVoiceKey = "";
@@ -825,8 +942,11 @@ namespace Osotati
                 _sfx.PlayVoice(line.VoiceId);
             }
 
-            RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.895f), new Vector2(0.62f, 0.975f), NavyDeep, LimeBorder, false, true, pill: true);
-            MakeText(top, _activeStage.Title, 22, LimeBright, TextAnchor.MiddleLeft);
+            string partLabel = _isOutroStory
+                ? (_activeStage.IsFinalStage ? "グランドエンディング" : "クリア後のお話")
+                : "はじまりのお話";
+            RectTransform top = MakePanel(_rootPanel, new Vector2(0.03f, 0.895f), new Vector2(0.75f, 0.975f), NavyDeep, LimeBorder, false, true, pill: true);
+            MakeText(top, $"{_activeStage.Title} ― {partLabel}", 21, LimeBright, TextAnchor.MiddleLeft);
 
             MakeButton(_rootPanel, new Vector2(0.79f, 0.895f), new Vector2(0.97f, 0.975f), "スキップ ≫",
                 NavyCard, LimeBorder, 20, FinishStory);
@@ -848,10 +968,20 @@ namespace Osotati
             RectTransform nameTag = MakePanel(box, new Vector2(0.02f, 0.72f), new Vector2(0.28f, 0.95f), nameBg, LimeBorder, false, true, pill: true);
             MakeText(nameTag, line.SpeakerName, 22, Color.white);
 
-            MakeText(box, line.Text, 26, Color.white, TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.02f, 0.24f), new Vector2(0.98f, 0.71f));
+            MakeText(box, line.Text, 25, Color.white, TextAnchor.UpperLeft, FontStyle.Bold, new Vector2(0.02f, 0.26f), new Vector2(0.98f, 0.71f));
 
-            MakeButton(box, new Vector2(0.72f, 0.05f), new Vector2(0.97f, 0.28f),
-                $"つぎへ ({_storyIndex + 1}/{lines.Length}) ▶", LimeMain, NavyDeep, 20,
+            if (_storyIndex > 0)
+            {
+                MakeButton(box, new Vector2(0.54f, 0.05f), new Vector2(0.70f, 0.27f),
+                    "◀ 前へ", NavyCard, LimeBorder, 19,
+                    () => { _storyIndex--; RenderScreen(); });
+            }
+
+            string nextBtnText = (_storyIndex == lines.Length - 1)
+                ? (_isOutroStory ? (_storyReplayOnly ? "マップへ ▶" : "結果画面へ ▶") : "黒板授業へ ▶")
+                : $"つぎへ ({_storyIndex + 1}/{lines.Length}) ▶";
+            MakeButton(box, new Vector2(0.72f, 0.05f), new Vector2(0.97f, 0.27f),
+                nextBtnText, LimeMain, NavyDeep, 20,
                 () => { _storyIndex++; RenderScreen(); });
         }
 
@@ -860,7 +990,12 @@ namespace Osotati
             _sfx.StopChime();
             _sfx.StopVoice();
             _lastVoiceKey = "";
-            if (!_isOutroStory)
+            if (_storyReplayOnly)
+            {
+                _storyReplayOnly = false;
+                _screen = ScreenState.Map;
+            }
+            else if (!_isOutroStory)
             {
                 _lectureIndex = 0;
                 _screen = ScreenState.Lecture;
@@ -1383,20 +1518,32 @@ namespace Osotati
         }
 
         // ============================================================
-        // 6. 結果画面
+        // 6. 結果画面（グランドクリア演出＆次の授業への連続進行対応）
         // ============================================================
         private void DrawResult()
         {
+            bool isGrandClear = _lastWon && _activeStage != null && _activeStage.IsFinalStage;
             if (_lastWon)
             {
                 _world3D.PlayVictoryCelebration();
                 ShowScreenFlash(new Color(1f, 0.95f, 0.55f, 0.32f), 0.45f);
             }
 
-            RectTransform card = MakePanel(_rootPanel, new Vector2(0.11f, 0.06f), new Vector2(0.89f, 0.94f), NavyDeep, LimeBorder);
-            RectTransform banner = MakePanel(card, new Vector2(0.06f, 0.79f), new Vector2(0.94f, 0.96f),
+            StageData nextStage = null;
+            if (_lastWon && _activeStage != null)
+            {
+                int idx = _stages.IndexOf(_activeStage);
+                if (idx >= 0 && idx + 1 < _stages.Count)
+                    nextStage = _stages[idx + 1];
+            }
+
+            RectTransform card = MakePanel(_rootPanel, new Vector2(0.09f, 0.06f), new Vector2(0.91f, 0.94f), NavyDeep, LimeBorder);
+            RectTransform banner = MakePanel(card, new Vector2(0.05f, 0.79f), new Vector2(0.95f, 0.96f),
                 _lastWon ? LimeMain : DangerRed, null, false, true, pill: true);
-            MakeText(banner, _lastWon ? "🎉 ★ ステージクリア！おめでとう！ ★ 🎉" : "おしくもまけてしまった…", 36, Color.white);
+            string bannerText = isGrandClear
+                ? "🎓 ★ 祝・全ストーリー完結！遅達学園 算数マスター認定！ ★ 🎉"
+                : _lastWon ? "🎉 ★ ステージクリア！おめでとう！ ★ 🎉" : "おしくもまけてしまった…";
+            MakeText(banner, bannerText, isGrandClear ? 29 : 34, Color.white);
 
             string stars = new string('★', _lastStars) + new string('☆', 3 - _lastStars);
             MakeText(card, stars, 54, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0f, 0.64f), new Vector2(1f, 0.79f));
@@ -1407,25 +1554,42 @@ namespace Osotati
 
             RectTransform yBox = MakePanel(card, new Vector2(0.05f, 0.23f), new Vector2(0.95f, 0.44f), NavyMid, LimeBorder);
             MakePortrait(yBox, new Vector2(0.02f, 0.06f), new Vector2(0.20f, 0.94f), "youmu", _lastWon ? "happy" : "troubled");
-            string msg = _lastWon
+            string msg = isGrandClear
+                ? "全6章の授業クリア本当におめでとうございます！計算・数の秘密・速さと比・平面図形・立体図形のすべてを身につけた、遅達学園の算数マスターです！"
+                : _lastWon
                 ? "はなまる満点の大かつやくでした！次の授業もこの調子でがんばろう！"
                 : "だいじょうぶ！算数は解き直すとぐんと上手になるよ！復習ノートやじっくりモードで再チャレンジしよう！";
-            MakeText(yBox, $"【妖夢先生】\n{msg}", 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.22f, 0.04f), new Vector2(0.98f, 0.96f));
+            MakeText(yBox, $"【妖夢先生】\n{msg}", 20, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, new Vector2(0.22f, 0.04f), new Vector2(0.98f, 0.96f));
 
-            MakeButton(card, new Vector2(0.05f, 0.05f), new Vector2(0.48f, 0.19f), "マップへ戻る",
-                LimeMain, NavyDeep, 23,
-                () => { _screen = ScreenState.Map; RenderScreen(); });
-            MakeButton(card, new Vector2(0.52f, 0.05f), new Vector2(0.95f, 0.19f), "もう一度チャレンジ！",
-                NavyCard, LimeBorder, 23, StartBattle);
+            if (nextStage != null)
+            {
+                StageData capturedNext = nextStage;
+                MakeButton(card, new Vector2(0.04f, 0.05f), new Vector2(0.32f, 0.19f), "マップへ戻る",
+                    NavyCard, LimeBorder, 21,
+                    () => { _selectedChapter = capturedNext.ChapterNumber; _screen = ScreenState.Map; RenderScreen(); });
+                MakeButton(card, new Vector2(0.34f, 0.05f), new Vector2(0.62f, 0.19f), "もう一度バトル",
+                    NavyMid, LimeBorder, 21, StartBattle);
+                MakeButton(card, new Vector2(0.64f, 0.05f), new Vector2(0.96f, 0.19f), "次の授業へ進む ▶",
+                    LimeMain, NavyDeep, 22,
+                    () => StartStage(capturedNext));
+            }
+            else
+            {
+                MakeButton(card, new Vector2(0.05f, 0.05f), new Vector2(0.48f, 0.19f), "マップへ戻る",
+                    LimeMain, NavyDeep, 23,
+                    () => { _screen = ScreenState.Map; RenderScreen(); });
+                MakeButton(card, new Vector2(0.52f, 0.05f), new Vector2(0.95f, 0.19f), "もう一度チャレンジ！",
+                    NavyCard, LimeBorder, 23, StartBattle);
+            }
         }
 
         // ============================================================
-        // 7. 復習ノート画面
+        // 7. 復習ノート画面（全72問ページ送り対応）
         // ============================================================
         private void DrawReview()
         {
             RectTransform header = MakePanel(_rootPanel, new Vector2(0.01f, 0.88f), new Vector2(0.99f, 0.99f), NavyDeep, LimeBorder);
-            MakeText(header, "妖夢先生の 復習ノート（間違えた問題を解き直そう！）", 26, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.98f, 1f));
+            MakeText(header, "妖夢先生の 復習ノート（間違えた問題や全章の問題を解き直そう！）", 24, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.17f, 0f), new Vector2(0.98f, 1f));
             MakeButton(header, new Vector2(0.015f, 0.14f), new Vector2(0.16f, 0.86f), "← 戻る", NavyCard, LimeBorder, 19,
                 () => { _screen = ScreenState.Map; RenderScreen(); });
 
@@ -1435,22 +1599,37 @@ namespace Osotati
                 if (PlayerPrefs.GetInt($"q_att_{kv.Key}", 0) > 0 && PlayerPrefs.GetInt($"q_last_{kv.Key}", 1) == 0)
                     list.Add(kv.Value);
             }
-            if (list.Count == 0)
+            bool showingWrongOnly = list.Count > 0;
+            if (!showingWrongOnly)
             {
                 foreach (var kv in _allQuestions)
-                {
                     list.Add(kv.Value);
-                    if (list.Count >= 6) break;
-                }
             }
 
-            RectTransform info = MakePanel(_rootPanel, new Vector2(0.04f, 0.79f), new Vector2(0.96f, 0.865f), NavyMid, LimeBorder, false, true, pill: true);
-            MakeText(info, "解き直したい問題を選んでね！（間違えた問題が優先して出るよ）", 20, LimeBright);
+            int totalPages = Mathf.Max(1, Mathf.CeilToInt(list.Count / 6f));
+            _reviewPage = Mathf.Clamp(_reviewPage, 0, totalPages - 1);
 
-            int showCount = Mathf.Min(6, list.Count);
+            RectTransform info = MakePanel(_rootPanel, new Vector2(0.04f, 0.79f), new Vector2(0.96f, 0.865f), NavyMid, LimeBorder, false, true, pill: true);
+            string infoLabel = showingWrongOnly
+                ? $"間違えた問題が {list.Count} 問あります！（ページ {_reviewPage + 1}/{totalPages}）"
+                : $"間違えた問題はありません！全 {list.Count} 問から自由に練習できます（ページ {_reviewPage + 1}/{totalPages}）";
+            MakeText(info, infoLabel, 19, LimeBright, TextAnchor.MiddleCenter, FontStyle.Bold, new Vector2(0.16f, 0f), new Vector2(0.84f, 1f));
+
+            if (totalPages > 1)
+            {
+                MakeButton(info, new Vector2(0.015f, 0.12f), new Vector2(0.15f, 0.88f), "◀ 前の6問",
+                    NavyCard, LimeBorder, 16,
+                    () => { _reviewPage--; RenderScreen(); }, _reviewPage > 0);
+                MakeButton(info, new Vector2(0.85f, 0.12f), new Vector2(0.985f, 0.88f), "次の6問 ▶",
+                    NavyCard, LimeBorder, 16,
+                    () => { _reviewPage++; RenderScreen(); }, _reviewPage < totalPages - 1);
+            }
+
+            int startIdx = _reviewPage * 6;
+            int showCount = Mathf.Min(6, list.Count - startIdx);
             for (int i = 0; i < showCount; i++)
             {
-                MathQuestionData q = list[i];
+                MathQuestionData q = list[startIdx + i];
                 int col = i % 2;
                 int row = i / 2;
                 float x0 = col == 0 ? 0.04f : 0.51f;

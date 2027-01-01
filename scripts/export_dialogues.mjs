@@ -28,11 +28,9 @@ while ((m = commentRe.exec(src)) !== null) {
 
 events.sort((a, b) => a.pos - b.pos);
 
-const outPath = 'C:\\Users\\kenis\\Downloads\\6fd0da9f25a438a2e55f2529576cbc201ee299ce939053edef7adcc3e53c59bf.txt';
-const content = events.map((e) => e.text).join('\r\n') + '\r\n';
-fs.writeFileSync(outPath, content, 'utf8');
+fs.writeFileSync('scripts/dialogues_all.txt', events.map((e) => e.text).join('\r\n') + '\r\n', 'utf8');
+fs.writeFileSync('scripts/dialogues_ch3_to_ch6.txt', events.slice(67).map((e) => e.text).join('\r\n') + '\r\n', 'utf8');
 
-console.log(`WROTE_LINES=${events.length}`);
-console.log(events.slice(0, 6).map((e) => e.text).join('\n'));
-console.log('...');
-console.log(events.slice(-4).map((e) => e.text).join('\n'));
+console.log(`TOTAL_LINES=${events.length}`);
+console.log(`LINE_67=${events[66]?.text}`);
+console.log(`NEW_LINES_68_TO_END=${events.length - 67}`);
